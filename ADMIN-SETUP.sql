@@ -1,41 +1,66 @@
--- إعداد آمن للملفات الشخصية ولوحة مدير Zaid Store
--- شغّل هذا الملف في Supabase > SQL Editor بعد تشغيل المخطط الأصلي.
+-- إصلاح صلاحيات المنتجات ورفع صور متجر زيد
+-- نفّذ هذا الملف مرة واحدة من Supabase > SQL Editor.
+-- يجب أن يكون حساب المدير موجوداً في public.profiles وأن تكون role = 'admin'.
 
--- إنشاء ملف profile تلقائياً لكل حساب جديد.
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  insert into public.profiles (id, full_name, role)
-  values (
-    new.id,
-    coalesce(nullif(new.raw_user_meta_data->>'full_name',''), split_part(new.email,'@',1), 'زبون'),
-    'customer'
+alter table public.products enable row level security;
+
+drop policy if exists "products public read active" on public.products;
+create policy "products public read active" on public.products
+for select to anon, authenticated
+using (active = true or (auth.uid() is not null and exists (
+  select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+)));
+
+drop policy if exists "products admin insert" on public.products;
+create policy "products admin insert" on public.products
+for insert to authenticated
+with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+
+drop policy if exists "products admin update" on public.products;
+create policy "products admin update" on public.products
+for update to authenticated
+using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'))
+with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+
+drop policy if exists "products admin delete" on public.products;
+create policy "products admin delete" on public.products
+for delete to authenticated
+using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+
+-- مساحة عامة لعرض صور المنتجات، والرفع/الحذف للمدير فقط.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('product-images', 'product-images', true, 5242880, array['image/jpeg','image/png','image/webp','image/gif'])
+on conflict (id) do update set public = true, file_size_limit = 5242880,
+  allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif'];
+
+drop policy if exists "product images public read" on storage.objects;
+create policy "product images public read" on storage.objects
+for select to anon, authenticated using (bucket_id = 'product-images');
+
+drop policy if exists "product images admin upload" on storage.objects;
+create policy "product images admin upload" on storage.objects
+for insert to authenticated with check (
+  bucket_id = 'product-images' and exists (
+    select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
   )
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
+);
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-after insert on auth.users
-for each row execute procedure public.handle_new_user();
+drop policy if exists "product images admin update" on storage.objects;
+create policy "product images admin update" on storage.objects
+for update to authenticated using (
+  bucket_id = 'product-images' and exists (
+    select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+  )
+) with check (
+  bucket_id = 'product-images' and exists (
+    select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+  )
+);
 
--- المستخدم يستطيع قراءة ملفه فقط. لا توجد سياسة تسمح له بتغيير role.
-drop policy if exists "users read own profile" on public.profiles;
-create policy "users read own profile" on public.profiles
-for select to authenticated
-using (id = auth.uid());
-
--- تفعيل RLS صراحةً على profiles.
-alter table public.profiles enable row level security;
-
--- بعد إنشاء حساب المدير من صفحة المتجر، بدّل البريد في السطر التالي ببريد حسابك
--- ثم نفّذ السطر وحده في SQL Editor لتعيين هذا الحساب مديراً.
--- update public.profiles
--- set role = 'admin'
--- where id = (select id from auth.users where email = 'YOUR-EMAIL@example.com');
+drop policy if exists "product images admin delete" on storage.objects;
+create policy "product images admin delete" on storage.objects
+for delete to authenticated using (
+  bucket_id = 'product-images' and exists (
+    select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'
+  )
+);

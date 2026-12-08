@@ -1,7 +1,7 @@
 const { createClient } = supabase;
 const db = createClient(window.SUPABASE_URL, window.SUPABASE_PUBLISHABLE_KEY);
 const $ = id => document.getElementById(id);
-const money = n => new Intl.NumberFormat("ar-IQ").format(Number(n || 0)) + " د.ع";
+const money = n => new Intl.NumberFormat("ar-SY").format(Number(n || 0)) + " ل.س";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let products = [], orders = [], selectedOrder = null;
 
@@ -26,6 +26,16 @@ async function showSession() {
   } catch (e) {
     $("loginMessage").textContent = "تعذّر التحقق من صلاحية المدير: " + e.message;
   }
+}
+async function uploadProductImage(file) {
+  if (!file) return null;
+  if (!file.type.startsWith("image/")) throw new Error("يرجى اختيار ملف صورة.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميغابايت.");
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const path = `${Date.now()}-${crypto.randomUUID()}.${ext}`;
+  const { error } = await db.storage.from("product-images").upload(path, file, { upsert: false, contentType: file.type });
+  if (error) throw error;
+  return db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
 }
 async function loadProducts() {
   const { data, error } = await db.from("products").select("id,name,price,image_url,stock,active,created_at").order("created_at", {ascending:false});
@@ -57,17 +67,20 @@ $("loginBtn").addEventListener("click", async () => {
 $("logoutBtn").addEventListener("click", async () => { await db.auth.signOut(); $("dashboard").hidden = true; $("loginPanel").hidden = false; $("logoutBtn").hidden = true; });
 $("productForm").addEventListener("submit", async e => {
   e.preventDefault(); $("productMessage").textContent = "جارٍ إضافة المنتج…";
-  const row = {name:$("pName").value.trim(),price:Number($("pPrice").value),stock:$("pStock").value === "" ? null : Number($("pStock").value),image_url:$("pImage").value.trim() || null,active:$("pActive").checked};
-  const { error } = await db.from("products").insert(row);
-  $("productMessage").textContent = error ? "لم تتم الإضافة: " + error.message : "تمت إضافة المنتج بنجاح.";
-  if (!error) { $("productForm").reset(); $("pActive").checked = true; $("pStock").value = 0; await loadProducts(); }
+  try {
+    const imageUrl = await uploadProductImage($("pImageFile").files[0]);
+    const row = {name:$("pName").value.trim(),price:Number($("pPrice").value),stock:$("pStock").value === "" ? null : Number($("pStock").value),image_url:imageUrl,active:$("pActive").checked};
+    const { error } = await db.from("products").insert(row);
+    $("productMessage").textContent = error ? "لم تتم الإضافة: " + error.message : "تمت إضافة المنتج بنجاح.";
+    if (!error) { $("productForm").reset(); $("pActive").checked = true; $("pStock").value = 0; await loadProducts(); }
+  } catch (error) { $("productMessage").textContent = "تعذرت إضافة المنتج: " + error.message; }
 });
 $("productsTable").addEventListener("click", async e => {
   const edit = e.target.closest("[data-edit]"), del = e.target.closest("[data-delete]");
   if (edit) {
     const p = products.find(x => x.id === edit.dataset.edit); if (!p) return;
     $("editId").value=p.id; $("editName").value=p.name; $("editPrice").value=p.price;
-    $("editStock").value=p.stock ?? ""; $("editImage").value=p.image_url || ""; $("editActive").checked=p.active;
+    $("editStock").value=p.stock ?? ""; $("editImageFile").value=""; $("editActive").checked=p.active;
     $("editMessage").textContent=""; $("editDialog").showModal();
   }
   if (del) {
@@ -79,10 +92,14 @@ $("productsTable").addEventListener("click", async e => {
 });
 $("editForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const id=$("editId").value, changes={name:$("editName").value.trim(),price:Number($("editPrice").value),stock:$("editStock").value===""?null:Number($("editStock").value),image_url:$("editImage").value.trim()||null,active:$("editActive").checked};
-  const { error } = await db.from("products").update(changes).eq("id",id);
-  $("editMessage").textContent = error ? error.message : "تم حفظ التعديلات.";
-  if (!error) { $("editDialog").close(); await loadProducts(); }
+  try {
+    const id=$("editId").value, changes={name:$("editName").value.trim(),price:Number($("editPrice").value),stock:$("editStock").value===""?null:Number($("editStock").value),active:$("editActive").checked};
+    const file = $("editImageFile").files[0];
+    if (file) changes.image_url = await uploadProductImage(file);
+    const { error } = await db.from("products").update(changes).eq("id",id);
+    $("editMessage").textContent = error ? error.message : "تم حفظ التعديلات.";
+    if (!error) { $("editDialog").close(); await loadProducts(); }
+  } catch (error) { $("editMessage").textContent = error.message; }
 });
 $("ordersTable").addEventListener("click", e => {
   const b=e.target.closest("[data-order]"); if(!b) return;

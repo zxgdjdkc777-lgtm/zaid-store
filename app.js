@@ -6,7 +6,7 @@ let products = [];
 let cart = [];
 let currentUser = null;
 let authMode = "login";
-const money = (n) => new Intl.NumberFormat("ar-IQ").format(Number(n || 0)) + " د.ع";
+const money = (n) => new Intl.NumberFormat("ar-SY").format(Number(n || 0)) + " ل.س";
 const escapeHtml = (s="") => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function productCard(p) {

@@ -36,9 +36,9 @@
         <div class="admin-section-head"><div><span class="eyebrow">المخزون</span><h2>إضافة منتج</h2></div></div>
         <form id="productForm" class="product-form">
           <label>اسم المنتج<input id="pName" required maxlength="120"></label>
-          <label>السعر بالدينار العراقي<input id="pPrice" type="number" min="0" step="1" required></label>
+          <label>السعر بالليرة السورية<input id="pPrice" type="number" min="0" step="1" required></label>
           <label>الكمية المتوفرة<input id="pStock" type="number" min="0" step="1" value="0"></label>
-          <label class="wide">رابط صورة المنتج (اختياري)<input id="pImage" type="url" placeholder="https://..."></label>
+          <label class="wide">صورة المنتج (اختياري)<input id="pImageFile" type="file" accept="image/*" capture="environment"><small>اختر صورة من الهاتف</small></label>
           <label class="check-label"><input id="pActive" type="checkbox" checked> عرض المنتج في المتجر</label>
           <button class="gold-btn" type="submit" id="saveProductBtn">إضافة المنتج</button>
         </form>
@@ -64,7 +64,7 @@
     <label>اسم المنتج<input id="editName" required></label>
     <label>السعر<input id="editPrice" type="number" min="0" step="1" required></label>
     <label>الكمية<input id="editStock" type="number" min="0" step="1"></label>
-    <label>رابط الصورة<input id="editImage" type="url"></label>
+    <label>تغيير صورة المنتج (اختياري)<input id="editImageFile" type="file" accept="image/*"><small>اختر صورة جديدة من الهاتف</small></label>
     <label class="check-label"><input id="editActive" type="checkbox"> عرض المنتج</label>
     <button class="gold-btn full" id="updateProductBtn" type="submit">حفظ التعديلات</button>
     <p class="form-message" id="editMessage"></p>
