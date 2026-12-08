@@ -46,6 +46,14 @@ async function refreshUser() {
   const { data } = await db.auth.getUser();
   currentUser = data.user;
   $("accountBtn").textContent = currentUser ? "✓" : "♙";
+  const adminLink = $("adminLink");
+  if (adminLink) {
+    adminLink.hidden = true;
+    if (currentUser) {
+      const { data: profile } = await db.from("profiles").select("role").eq("id", currentUser.id).maybeSingle();
+      adminLink.hidden = profile?.role !== "admin";
+    }
+  }
 }
 $("productsGrid").addEventListener("click", e => {
   const btn = e.target.closest("[data-add]");
