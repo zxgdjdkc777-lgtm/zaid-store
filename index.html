@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101010">
+  <title>Zaid Store | متجر زيد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="topbar">🚚 توصيل سريع إلى جميع المناطق <span> | </span> شحن مجاني للطلبات فوق 50,000 د.ع</div>
+  <header class="header">
+    <a class="brand" href="#"><span class="brand-mark">Z</span><span>Zaid <b>Store</b><small>متجر زيد</small></span></a>
+    <nav><a class="active" href="#home">الرئيسية</a><a href="#products">المنتجات</a><a href="#benefits">لماذا نحن</a><a href="#contact">تواصل معنا</a></nav>
+    <div class="header-actions">
+      <button class="icon-btn" id="accountBtn" aria-label="الحساب">♙</button>
+      <button class="cart-btn" id="cartBtn">🛒 <span>السلة</span> <b id="cartCount">0</b></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <span class="eyebrow">متجر زيد • تسوّق بثقة</span>
+        <h1>كل ما تحتاجه<br><em>في مكان واحد</em></h1>
+        <p>منتجات مختارة، أسعار منافسة، وتجربة تسوّق سهلة وآمنة.</p>
+        <a class="gold-btn" href="#products">تسوّق الآن <span>←</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="halo"></div><div class="phone">Z</div><div class="headphones">◖</div><div class="watch">10:09</div>
+        <div class="platform"></div>
+      </div>
+    </section>
+
+    <section class="benefits" id="benefits">
+      <article><span>🚚</span><div><b>توصيل سريع</b><small>لكل المناطق</small></div></article>
+      <article><span>🛡️</span><div><b>تسوّق آمن</b><small>حماية وخصوصية</small></div></article>
+      <article><span>✦</span><div><b>منتجات مختارة</b><small>جودة نهتم بها</small></div></article>
+      <article><span>☎</span><div><b>دعم متواصل</b><small>نحن هنا لمساعدتك</small></div></article>
+    </section>
+
+    <section class="section" id="products">
+      <div class="section-heading"><div><span class="eyebrow">اكتشف تشكيلتنا</span><h2>منتجات المتجر</h2></div><span class="muted" id="productStatus">جارٍ تحميل المنتجات…</span></div>
+      <div class="products-grid" id="productsGrid"></div>
+      <div class="empty-state" id="emptyState" hidden>لا توجد منتجات معروضة حاليًا. أضف منتجاتك من لوحة Supabase ثم حدّث الصفحة.</div>
+    </section>
+
+    <section class="newsletter" id="contact"><div><span class="eyebrow">Zaid Store</span><h2>تسوّق براحة… والباقي علينا</h2><p>للاستفسارات ومتابعة الطلبات تواصل معنا.</p></div><a class="gold-btn" href="mailto:zaid.store@example.com">تواصل معنا</a></section>
+  </main>
+
+  <footer><span>© <span id="year"></span> Zaid Store</span><span>صُنع ليوفر لك تجربة تسوّق أفضل</span></footer>
+
+  <div class="drawer-backdrop" id="backdrop"></div>
+  <aside class="drawer" id="cartDrawer" aria-label="سلة المشتريات">
+    <div class="drawer-head"><h2>سلة المشتريات</h2><button class="close-btn" data-close>×</button></div>
+    <div id="cartItems" class="cart-items"><p class="muted">السلة فارغة حاليًا.</p></div>
+    <div class="cart-summary"><div><span>المجموع</span><b id="cartTotal">0 د.ع</b></div><button class="gold-btn full" id="checkoutBtn">إتمام الطلب</button></div>
+  </aside>
+
+  <dialog id="authDialog">
+    <form method="dialog" class="dialog-card" id="authForm">
+      <button class="close-btn dialog-close" value="cancel">×</button>
+      <span class="eyebrow">حسابك في المتجر</span><h2 id="authTitle">تسجيل الدخول</h2>
+      <label>البريد الإلكتروني<input type="email" id="email" required autocomplete="email"></label>
+      <label>كلمة المرور<input type="password" id="password" required minlength="6" autocomplete="current-password"></label>
+      <label id="nameField" hidden>الاسم الكامل<input type="text" id="fullName" autocomplete="name"></label>
+      <div class="dialog-actions"><button type="button" class="gold-btn full" id="authSubmit">دخول</button><button type="button" class="text-btn" id="toggleAuth">إنشاء حساب جديد</button></div>
+      <p class="form-message" id="authMessage"></p>
+    </form>
+  </dialog>
+
+  <dialog id="checkoutDialog">
+    <form method="dialog" class="dialog-card" id="checkoutForm">
+      <button class="close-btn dialog-close" value="cancel">×</button>
+      <span class="eyebrow">خطوة أخيرة</span><h2>بيانات التوصيل</h2>
+      <label>الاسم الكامل<input id="customerName" required></label>
+      <label>رقم الهاتف<input id="customerPhone" required inputmode="tel"></label>
+      <label>المنطقة / القضاء<input id="district" required></label>
+      <label>العنوان بالتفصيل<textarea id="address" required rows="2"></textarea></label>
+      <label>ملاحظة (اختياري)<textarea id="note" rows="2"></textarea></label>
+      <button type="button" class="gold-btn full" id="placeOrderBtn">تأكيد الطلب عند الاستلام</button>
+      <p class="form-message" id="checkoutMessage"></p>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
