@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -10,20 +11,202 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    #liveBanner[hidden],
+    #home[hidden] {
+      display: none !important;
+    }
+
+    #liveBanner {
+      position: relative;
+      margin: 14px 0;
+      min-height: 280px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: linear-gradient(120deg,#8054cc,#351963);
+      color: white;
+    }
+
+    .live-banner-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 25px;
+      padding: 35px;
+      min-height: 280px;
+      box-sizing: border-box;
+    }
+
+    .live-banner-copy {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .live-banner-copy h2 {
+      color: white;
+      font-size: clamp(22px,4vw,42px);
+      line-height: 1.5;
+      margin: 10px 0;
+    }
+
+    .live-banner-copy p {
+      color: #eee3ff;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    .live-banner-tag {
+      display: inline-block;
+      background: rgba(255,255,255,.15);
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+
+    #liveBannerPrice {
+      display: block;
+      font-size: 24px;
+      color: white;
+      margin: 10px 0;
+    }
+
+    #liveBannerImage {
+      width: 43%;
+      max-height: 260px;
+      object-fit: contain;
+      border-radius: 15px;
+      filter: drop-shadow(0 12px 18px #0004);
+    }
+
+    #liveBannerImage[hidden],
+    #liveBannerPrice[hidden] {
+      display: none;
+    }
+
+    #liveBannerDots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 0 15px;
+    }
+
+    #liveBannerDots button {
+      border: none;
+      background: #ffffff66;
+      width: 10px;
+      height: 10px;
+      padding: 0;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    #liveBannerDots button.active {
+      width: 25px;
+      background: white;
+    }
+
+    .banner-motion {
+      animation: bannerEnter .65s ease;
+    }
+
+    @keyframes bannerEnter {
+      from {
+        opacity: 0;
+        transform: translateX(25px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @media(max-width:600px) {
+      #liveBanner {
+        min-height: 210px;
+      }
+
+      .live-banner-inner {
+        min-height: 210px;
+        padding: 18px;
+        gap: 12px;
+      }
+
+      #liveBannerImage {
+        width: 40%;
+        max-height: 170px;
+      }
+
+      .live-banner-copy h2 {
+        font-size: 22px;
+      }
+
+      .live-banner-copy p {
+        font-size: 12px;
+      }
+
+      #liveBannerPrice {
+        font-size: 18px;
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      .banner-motion {
+        animation: none;
+      }
+    }
+  </style>
 </head>
+
 <body>
-  <div class="topbar">🚚 توصيل سريع إلى جميع المناطق <span> | </span> شحن مجاني للطلبات فوق 50,000 ل.س</div>
+
+  <div class="topbar">
+    🚚 توصيل سريع إلى جميع المناطق
+    <span> | </span>
+    شحن مجاني للطلبات فوق 50,000 ل.س
+  </div>
+
   <header class="header">
-    <a class="brand" href="#"><span class="brand-mark">Z</span><span>Zaid <b>Store</b><small>متجر زيد</small></span></a>
-    <nav><a class="active" href="#home">الرئيسية</a><a href="#products">المنتجات</a><a href="#benefits">لماذا نحن</a><a href="#contact">تواصل معنا</a></nav>
+    <a class="brand" href="#">
+      <span class="brand-mark">Z</span>
+      <span>Zaid <b>Store</b><small>متجر زيد</small></span>
+    </a>
+
+    <nav>
+      <a class="active" href="#">الرئيسية</a>
+      <a href="#products">المنتجات</a>
+      <a href="#benefits">لماذا نحن</a>
+      <a href="#contact">تواصل معنا</a>
+    </nav>
+
     <div class="header-actions">
       <a class="admin-link" id="adminLink" href="admin.html" hidden>إدارة المتجر</a>
       <button class="icon-btn" id="accountBtn" aria-label="الحساب">♙</button>
-      <button class="cart-btn" id="cartBtn">🛒 <span>السلة</span> <b id="cartCount">0</b></button>
+      <button class="cart-btn" id="cartBtn">
+        🛒 <span>السلة</span>
+        <b id="cartCount">0</b>
+      </button>
     </div>
   </header>
 
   <main>
+
+    <section id="liveBanner" hidden>
+      <div class="live-banner-inner" id="liveBannerInner">
+        <div class="live-banner-copy">
+          <span class="live-banner-tag">🔥 عروض متجر زيد</span>
+          <h2 id="liveBannerTitle"></h2>
+          <p id="liveBannerDescription"></p>
+          <strong id="liveBannerPrice" hidden></strong>
+          <a class="gold-btn" href="#products">تسوّق الآن ←</a>
+        </div>
+
+        <img id="liveBannerImage" alt="" hidden>
+      </div>
+
+      <div id="liveBannerDots"></div>
+    </section>
+
     <section class="hero" id="home">
       <div class="hero-copy">
         <span class="eyebrow">متجر زيد • تسوّق بثقة</span>
@@ -31,23 +214,53 @@
         <p>منتجات مختارة، أسعار منافسة، وتجربة تسوّق سهلة وآمنة.</p>
         <a class="gold-btn" href="#products">تسوّق الآن <span>←</span></a>
       </div>
+
       <div class="hero-art" aria-hidden="true">
-        <div class="halo"></div><div class="phone">Z</div><div class="headphones">◖</div><div class="watch">10:09</div>
+        <div class="halo"></div>
+        <div class="phone">Z</div>
+        <div class="headphones">◖</div>
+        <div class="watch">10:09</div>
         <div class="platform"></div>
       </div>
     </section>
 
     <section class="benefits" id="benefits">
-      <article><span>🚚</span><div><b>توصيل سريع</b><small>لكل المناطق</small></div></article>
-      <article><span>🛡️</span><div><b>تسوّق آمن</b><small>حماية وخصوصية</small></div></article>
-      <article><span>✦</span><div><b>منتجات مختارة</b><small>جودة نهتم بها</small></div></article>
-      <article><span>☎</span><div><b>دعم متواصل</b><small>نحن هنا لمساعدتك</small></div></article>
+      <article>
+        <span>🚚</span>
+        <div><b>توصيل سريع</b><small>لكل المناطق</small></div>
+      </article>
+
+      <article>
+        <span>🛡️</span>
+        <div><b>تسوّق آمن</b><small>حماية وخصوصية</small></div>
+      </article>
+
+      <article>
+        <span>✦</span>
+        <div><b>منتجات مختارة</b><small>جودة نهتم بها</small></div>
+      </article>
+
+      <article>
+        <span>☎</span>
+        <div><b>دعم متواصل</b><small>نحن هنا لمساعدتك</small></div>
+      </article>
     </section>
 
     <section class="section" id="products">
-      <div class="section-heading"><div><span class="eyebrow">اكتشف تشكيلتنا</span><h2>منتجات المتجر</h2></div><span class="muted" id="productStatus">جارٍ تحميل المنتجات…</span></div>
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">اكتشف تشكيلتنا</span>
+          <h2>منتجات المتجر</h2>
+        </div>
+
+        <span class="muted" id="productStatus">جارٍ تحميل المنتجات…</span>
+      </div>
+
       <div class="products-grid" id="productsGrid"></div>
-      <div class="empty-state" id="emptyState" hidden>لا توجد منتجات معروضة حاليًا. أضف منتجاتك من لوحة Supabase ثم حدّث الصفحة.</div>
+
+      <div class="empty-state" id="emptyState" hidden>
+        لا توجد منتجات معروضة حاليًا.
+      </div>
     </section>
 
     <section class="newsletter" id="contact">
@@ -56,27 +269,70 @@
         <h2>تسوّق براحة… والباقي علينا</h2>
         <p>للاستفسارات ومتابعة الطلبات تواصل معنا.</p>
       </div>
-      <a class="gold-btn" href="https://wa.me/963984976649" target="_blank" rel="noopener noreferrer">تواصل معنا</a>
+
+      <a class="gold-btn"
+         href="https://wa.me/963984976649"
+         target="_blank"
+         rel="noopener noreferrer">
+        تواصل معنا
+      </a>
     </section>
+
   </main>
 
-  <footer><span>© <span id="year"></span> Zaid Store</span><span>صُنع ليوفر لك تجربة تسوّق أفضل</span></footer>
+  <footer>
+    <span>© <span id="year"></span> Zaid Store</span>
+    <span>صُنع ليوفر لك تجربة تسوّق أفضل</span>
+  </footer>
 
   <div class="drawer-backdrop" id="backdrop"></div>
+
   <aside class="drawer" id="cartDrawer" aria-label="سلة المشتريات">
-    <div class="drawer-head"><h2>سلة المشتريات</h2><button class="close-btn" data-close>×</button></div>
-    <div id="cartItems" class="cart-items"><p class="muted">السلة فارغة حاليًا.</p></div>
-    <div class="cart-summary"><div><span>المجموع</span><b id="cartTotal">0 ل.س</b></div><button class="gold-btn full" id="checkoutBtn">إتمام الطلب</button></div>
+    <div class="drawer-head">
+      <h2>سلة المشتريات</h2>
+      <button class="close-btn" data-close>×</button>
+    </div>
+
+    <div id="cartItems" class="cart-items">
+      <p class="muted">السلة فارغة حاليًا.</p>
+    </div>
+
+    <div class="cart-summary">
+      <div>
+        <span>المجموع</span>
+        <b id="cartTotal">0 ل.س</b>
+      </div>
+      <button class="gold-btn full" id="checkoutBtn">إتمام الطلب</button>
+    </div>
   </aside>
 
   <dialog id="authDialog">
     <form method="dialog" class="dialog-card" id="authForm">
       <button class="close-btn dialog-close" value="cancel">×</button>
-      <span class="eyebrow">حسابك في المتجر</span><h2 id="authTitle">تسجيل الدخول</h2>
-      <label>البريد الإلكتروني<input type="email" id="email" required autocomplete="email"></label>
-      <label>كلمة المرور<input type="password" id="password" required minlength="6" autocomplete="current-password"></label>
-      <label id="nameField" hidden>الاسم الكامل<input type="text" id="fullName" autocomplete="name"></label>
-      <div class="dialog-actions"><button type="button" class="gold-btn full" id="authSubmit">دخول</button><button type="button" class="text-btn" id="toggleAuth">إنشاء حساب جديد</button></div>
+
+      <span class="eyebrow">حسابك في المتجر</span>
+      <h2 id="authTitle">تسجيل الدخول</h2>
+
+      <label>
+        البريد الإلكتروني
+        <input type="email" id="email" required autocomplete="email">
+      </label>
+
+      <label>
+        كلمة المرور
+        <input type="password" id="password" required minlength="6" autocomplete="current-password">
+      </label>
+
+      <label id="nameField" hidden>
+        الاسم الكامل
+        <input type="text" id="fullName" autocomplete="name">
+      </label>
+
+      <div class="dialog-actions">
+        <button type="button" class="gold-btn full" id="authSubmit">دخول</button>
+        <button type="button" class="text-btn" id="toggleAuth">إنشاء حساب جديد</button>
+      </div>
+
       <p class="form-message" id="authMessage"></p>
     </form>
   </dialog>
@@ -84,18 +340,195 @@
   <dialog id="checkoutDialog">
     <form method="dialog" class="dialog-card" id="checkoutForm">
       <button class="close-btn dialog-close" value="cancel">×</button>
-      <span class="eyebrow">خطوة أخيرة</span><h2>بيانات التوصيل</h2>
+
+      <span class="eyebrow">خطوة أخيرة</span>
+      <h2>بيانات التوصيل</h2>
+
       <label>الاسم الكامل<input id="customerName" required></label>
       <label>رقم الهاتف<input id="customerPhone" required inputmode="tel"></label>
       <label>المنطقة / القضاء<input id="district" required></label>
-      <label>العنوان بالتفصيل<textarea id="address" required rows="2"></textarea></label>
-      <label>ملاحظة (اختياري)<textarea id="note" rows="2"></textarea></label>
-      <button type="button" class="gold-btn full" id="placeOrderBtn">تأكيد الطلب عند الاستلام</button>
+
+      <label>
+        العنوان بالتفصيل
+        <textarea id="address" required rows="2"></textarea>
+      </label>
+
+      <label>
+        ملاحظة (اختياري)
+        <textarea id="note" rows="2"></textarea>
+      </label>
+
+      <button type="button" class="gold-btn full" id="placeOrderBtn">
+        تأكيد الطلب عند الاستلام
+      </button>
+
       <p class="form-message" id="checkoutMessage"></p>
     </form>
   </dialog>
 
   <script src="config.js"></script>
   <script src="app.js"></script>
+
+  <script>
+    (async function () {
+
+      const get = id => document.getElementById(id);
+      const bannerBox = get("liveBanner");
+      const originalHero = get("home");
+
+      let banners = [];
+      let currentIndex = 0;
+      let timer = null;
+
+      try {
+
+        const { data, error } = await db
+          .from("store_banners")
+          .select("id,title,description,image_url,product_id,active,sort_order,duration")
+          .eq("active", true)
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: true });
+
+        if (error) throw error;
+
+        if (!data || !data.length) return;
+
+        const productIds = [...new Set(
+          data.map(b => b.product_id).filter(Boolean)
+        )];
+
+        let bannerProducts = [];
+
+        if (productIds.length) {
+          const result = await db
+            .from("products")
+            .select("id,name,price,image_url,active")
+            .in("id", productIds)
+            .eq("active", true);
+
+          if (result.error) throw result.error;
+
+          bannerProducts = result.data || [];
+        }
+
+        banners = data.map(b => ({
+          ...b,
+          product: bannerProducts.find(p => p.id === b.product_id)
+        })).filter(b => !b.product_id || b.product);
+
+        if (!banners.length) return;
+
+        function showBanner(index) {
+
+          clearTimeout(timer);
+
+          currentIndex = index;
+
+          const banner = banners[index];
+          const product = banner.product;
+          const image = get("liveBannerImage");
+          const price = get("liveBannerPrice");
+          const inner = get("liveBannerInner");
+
+          get("liveBannerTitle").textContent =
+            banner.title || product?.name || "عروض متجر زيد";
+
+          get("liveBannerDescription").textContent =
+            banner.description || product?.name || "";
+
+          const imageUrl =
+            banner.image_url || product?.image_url || "";
+
+          image.hidden = true;
+          image.removeAttribute("src");
+
+          if (imageUrl) {
+            try {
+              const url = new URL(imageUrl);
+              if (url.protocol === "https:" || url.protocol === "http:") {
+                image.src = url.href;
+                image.alt = banner.title || "";
+                image.hidden = false;
+              }
+            } catch (_) {}
+          }
+
+          image.onerror = () => {
+            image.hidden = true;
+          };
+
+          if (product && product.price != null) {
+            price.textContent =
+              new Intl.NumberFormat("ar-SY").format(product.price) + " ل.س";
+            price.hidden = false;
+          } else {
+            price.hidden = true;
+          }
+
+          inner.classList.remove("banner-motion");
+          void inner.offsetWidth;
+          inner.classList.add("banner-motion");
+
+          get("liveBannerDots").querySelectorAll("button")
+            .forEach((button, i) => {
+              button.classList.toggle("active", i === index);
+              button.setAttribute("aria-pressed", String(i === index));
+            });
+
+          if (banners.length > 1) {
+
+            const duration = Math.min(
+              30,
+              Math.max(2, Number(banner.duration) || 4)
+            );
+
+            timer = setTimeout(() => {
+              showBanner((currentIndex + 1) % banners.length);
+            }, duration * 1000);
+
+          }
+        }
+
+        const dots = get("liveBannerDots");
+
+        dots.replaceChildren();
+
+        if (banners.length > 1) {
+          banners.forEach((banner, i) => {
+
+            const button = document.createElement("button");
+
+            button.type = "button";
+
+            button.setAttribute(
+              "aria-label",
+              "عرض الإعلان " + (i + 1)
+            );
+
+            button.addEventListener("click", () => {
+              showBanner(i);
+            });
+
+            dots.appendChild(button);
+          });
+        }
+
+        showBanner(0);
+
+        originalHero.hidden = true;
+        bannerBox.hidden = false;
+
+      } catch (error) {
+
+        console.error("Store banners:", error.message);
+
+        bannerBox.hidden = true;
+        originalHero.hidden = false;
+
+      }
+
+    })();
+  </script>
+
 </body>
 </html>
