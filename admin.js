@@ -1,8 +1,10 @@
+
 const { createClient } = supabase;
 const db = createClient(window.SUPABASE_URL, window.SUPABASE_PUBLISHABLE_KEY);
 const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat("ar-SY").format(Number(n || 0)) + " ل.س";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 let products = [], orders = [], selectedOrder = null;
 
 async function isAdmin() {
@@ -12,14 +14,16 @@ async function isAdmin() {
   if (error) throw error;
   return data?.role === "admin";
 }
+
 async function showSession() {
   try {
     const ok = await isAdmin();
     $("loginPanel").hidden = ok;
     $("dashboard").hidden = !ok;
     $("logoutBtn").hidden = !ok;
-    if (ok) { await Promise.all([loadProducts(), loadOrders()]); }
-    else {
+    if (ok) {
+      await Promise.all([loadProducts(), loadOrders()]);
+    } else {
       const { data: { user } } = await db.auth.getUser();
       if (user) $("loginMessage").textContent = "هذا الحساب ليس لديه صلاحية مدير. اطلب تفعيل دور admin من إعدادات قاعدة البيانات.";
     }
@@ -27,97 +31,284 @@ async function showSession() {
     $("loginMessage").textContent = "تعذّر التحقق من صلاحية المدير: " + e.message;
   }
 }
+
 async function uploadProductImage(file) {
   if (!file) return null;
   if (!file.type.startsWith("image/")) throw new Error("يرجى اختيار ملف صورة.");
   if (file.size > 5 * 1024 * 1024) throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميغابايت.");
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
   const path = `${Date.now()}-${crypto.randomUUID()}.${ext}`;
-  const { error } = await db.storage.from("product-images").upload(path, file, { upsert: false, contentType: file.type });
+  const { error } = await db.storage.from("product-images").upload(path, file, {
+    upsert: false,
+    contentType: file.type
+  });
   if (error) throw error;
   return db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
 }
+
 async function loadProducts() {
-  const { data, error } = await db.from("products").select("id,name,price,image_url,stock,active,created_at").order("created_at", {ascending:false});
-  if (error) { $("productMessage").textContent = error.message; return; }
+  const { data, error } = await db.from("products")
+    .select("id,name,price,image_url,stock,active,created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    $("productMessage").textContent = error.message;
+    return;
+  }
+
   products = data || [];
   $("productCount").textContent = products.length;
+
   $("productsTable").innerHTML = products.map(p => `<tr>
-    <td>${esc(p.name)}</td><td>${money(p.price)}</td><td>${p.stock ?? "—"}</td>
+    <td>${esc(p.name)}</td>
+    <td>${money(p.price)}</td>
+    <td>${p.stock ?? "—"}</td>
     <td>${p.active ? "ظاهر" : "مخفي"}</td>
-    <td class="action-cell"><button class="small-btn" data-edit="${p.id}">تعديل</button><button class="small-btn danger" data-delete="${p.id}">حذف</button></td>
+    <td class="action-cell">
+      <button class="small-btn" data-edit="${p.id}">تعديل</button>
+      <button class="small-btn danger" data-delete="${p.id}">حذف</button>
+    </td>
   </tr>`).join("") || `<tr><td colspan="5">لا توجد منتجات بعد.</td></tr>`;
 }
+
 async function loadOrders() {
-  const { data, error } = await db.from("orders").select("id,order_code,customer_name,customer_phone,district,address,note,subtotal,total,status,created_at,order_items(id,product_name,unit_price,quantity)").order("created_at", {ascending:false}).limit(100);
-  if (error) { $("orderMessage").textContent = error.message; return; }
+  const { data, error } = await db.from("orders")
+    .select("id,order_code,customer_name,customer_phone,district,address,note,subtotal,total,status,created_at,order_items(id,product_name,unit_price,quantity)")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    $("orderMessage").textContent = error.message;
+    return;
+  }
+
   orders = data || [];
   $("orderCount").textContent = orders.length;
+
   $("ordersTable").innerHTML = orders.map(o => `<tr>
-    <td>${esc(o.order_code)}</td><td>${esc(o.customer_name)}</td><td>${esc(o.customer_phone)}</td>
-    <td>${money(o.total)}</td><td>${esc(o.status)}</td><td><button class="small-btn" data-order="${o.id}">عرض</button></td>
+    <td>${esc(o.order_code)}</td>
+    <td>${esc(o.customer_name)}</td>
+    <td>${esc(o.customer_phone)}</td>
+    <td>${money(o.total)}</td>
+    <td>${esc(o.status)}</td>
+    <td><button class="small-btn" data-order="${o.id}">عرض</button></td>
   </tr>`).join("") || `<tr><td colspan="6">لا توجد طلبات بعد.</td></tr>`;
 }
+
 $("loginBtn").addEventListener("click", async () => {
   $("loginMessage").textContent = "جارٍ تسجيل الدخول…";
-  const { error } = await db.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});
-  if (error) { $("loginMessage").textContent = error.message; return; }
+
+  const { error } = await db.auth.signInWithPassword({
+    email: $("adminEmail").value.trim(),
+    password: $("adminPassword").value
+  });
+
+  if (error) {
+    $("loginMessage").textContent = error.message;
+    return;
+  }
+
   await showSession();
 });
-$("logoutBtn").addEventListener("click", async () => { await db.auth.signOut(); $("dashboard").hidden = true; $("loginPanel").hidden = false; $("logoutBtn").hidden = true; });
+
+$("logoutBtn").addEventListener("click", async () => {
+  await db.auth.signOut();
+  $("dashboard").hidden = true;
+  $("loginPanel").hidden = false;
+  $("logoutBtn").hidden = true;
+});
+
 $("productForm").addEventListener("submit", async e => {
-  e.preventDefault(); $("productMessage").textContent = "جارٍ إضافة المنتج…";
+  e.preventDefault();
+  $("productMessage").textContent = "جارٍ إضافة المنتج…";
+
   try {
     const imageUrl = await uploadProductImage($("pImageFile").files[0]);
-    const row = {name:$("pName").value.trim(),price:Number($("pPrice").value),stock:$("pStock").value === "" ? null : Number($("pStock").value),image_url:imageUrl,active:$("pActive").checked};
+
+    const row = {
+      name: $("pName").value.trim(),
+      price: Number($("pPrice").value),
+      stock: $("pStock").value === "" ? null : Number($("pStock").value),
+      image_url: imageUrl,
+      active: $("pActive").checked
+    };
+
     const { error } = await db.from("products").insert(row);
-    $("productMessage").textContent = error ? "لم تتم الإضافة: " + error.message : "تمت إضافة المنتج بنجاح.";
-    if (!error) { $("productForm").reset(); $("pActive").checked = true; $("pStock").value = 0; await loadProducts(); }
-  } catch (error) { $("productMessage").textContent = "تعذرت إضافة المنتج: " + error.message; }
+
+    $("productMessage").textContent = error
+      ? "لم تتم الإضافة: " + error.message
+      : "تمت إضافة المنتج بنجاح.";
+
+    if (!error) {
+      $("productForm").reset();
+      $("pActive").checked = true;
+      $("pStock").value = 0;
+      await loadProducts();
+    }
+  } catch (error) {
+    $("productMessage").textContent = "تعذرت إضافة المنتج: " + error.message;
+  }
 });
+
 $("productsTable").addEventListener("click", async e => {
-  const edit = e.target.closest("[data-edit]"), del = e.target.closest("[data-delete]");
+  const edit = e.target.closest("[data-edit]");
+  const del = e.target.closest("[data-delete]");
+
   if (edit) {
-    const p = products.find(x => x.id === edit.dataset.edit); if (!p) return;
-    $("editId").value=p.id; $("editName").value=p.name; $("editPrice").value=p.price;
-    $("editStock").value=p.stock ?? ""; $("editImageFile").value=""; $("editActive").checked=p.active;
-    $("editMessage").textContent=""; $("editDialog").showModal();
+    const p = products.find(x => x.id === edit.dataset.edit);
+    if (!p) return;
+
+    $("editId").value = p.id;
+    $("editName").value = p.name;
+    $("editPrice").value = p.price;
+    $("editStock").value = p.stock ?? "";
+    $("editImageFile").value = "";
+    $("editActive").checked = p.active;
+    $("editMessage").textContent = "";
+    $("editDialog").showModal();
   }
+
   if (del) {
-    const p = products.find(x => x.id === del.dataset.delete); if (!p || !confirm(`هل تريد حذف المنتج "${p.name}"؟`)) return;
-    const { error } = await db.from("products").delete().eq("id",p.id);
-    $("productMessage").textContent = error ? "تعذّر الحذف: "+error.message : "تم حذف المنتج.";
-    await loadProducts();
+    const p = products.find(x => x.id === del.dataset.delete);
+    if (!p) return;
+
+    if (!confirm(`هل تريد إزالة المنتج "${p.name}" من المتجر؟ سيتم إخفاؤه إذا كان مرتبطًا بطلبات سابقة.`)) return;
+
+    del.disabled = true;
+
+    try {
+      const { data, error } = await db
+        .from("products")
+        .delete()
+        .eq("id", p.id)
+        .select("id");
+
+      if (error && error.code === "23503") {
+
+        const { data: updated, error: hideError } = await db
+          .from("products")
+          .update({ active: false })
+          .eq("id", p.id)
+          .select("id,active");
+
+        if (hideError) throw hideError;
+
+        if (!updated?.length || updated[0].active !== false) {
+          throw new Error("لم يتم إخفاء المنتج. تحقق من الصلاحيات.");
+        }
+
+        $("productMessage").textContent =
+          "تم إخفاء المنتج من المتجر مع الحفاظ على الطلبات السابقة.";
+
+      } else if (error) {
+        throw error;
+
+      } else if (!data?.length) {
+        throw new Error("لم يتم حذف المنتج. تحقق من الصلاحيات.");
+
+      } else {
+        $("productMessage").textContent =
+          "تم حذف المنتج نهائيًا.";
+      }
+
+      await loadProducts();
+
+    } catch (error) {
+      $("productMessage").textContent =
+        "تعذّر إزالة المنتج: " + error.message;
+    } finally {
+      del.disabled = false;
+    }
   }
 });
+
 $("editForm").addEventListener("submit", async e => {
   e.preventDefault();
+
   try {
-    const id=$("editId").value, changes={name:$("editName").value.trim(),price:Number($("editPrice").value),stock:$("editStock").value===""?null:Number($("editStock").value),active:$("editActive").checked};
+    const id = $("editId").value;
+
+    const changes = {
+      name: $("editName").value.trim(),
+      price: Number($("editPrice").value),
+      stock: $("editStock").value === "" ? null : Number($("editStock").value),
+      active: $("editActive").checked
+    };
+
     const file = $("editImageFile").files[0];
-    if (file) changes.image_url = await uploadProductImage(file);
-    const { error } = await db.from("products").update(changes).eq("id",id);
-    $("editMessage").textContent = error ? error.message : "تم حفظ التعديلات.";
-    if (!error) { $("editDialog").close(); await loadProducts(); }
-  } catch (error) { $("editMessage").textContent = error.message; }
+
+    if (file) {
+      changes.image_url = await uploadProductImage(file);
+    }
+
+    const { error } = await db
+      .from("products")
+      .update(changes)
+      .eq("id", id);
+
+    $("editMessage").textContent = error
+      ? error.message
+      : "تم حفظ التعديلات.";
+
+    if (!error) {
+      $("editDialog").close();
+      await loadProducts();
+    }
+
+  } catch (error) {
+    $("editMessage").textContent = error.message;
+  }
 });
+
 $("ordersTable").addEventListener("click", e => {
-  const b=e.target.closest("[data-order]"); if(!b) return;
-  selectedOrder=orders.find(o=>o.id===b.dataset.order); if(!selectedOrder) return;
-  $("orderTitle").textContent="طلب "+selectedOrder.order_code;
-  $("orderStatus").value=selectedOrder.status;
-  const lines=(selectedOrder.order_items||[]).map(i=>`<li>${esc(i.product_name)} — ${i.quantity} × ${money(i.unit_price)}</li>`).join("");
-  $("orderDetails").innerHTML=`<p><b>الزبون:</b> ${esc(selectedOrder.customer_name)}</p><p><b>الهاتف:</b> ${esc(selectedOrder.customer_phone)}</p><p><b>المنطقة:</b> ${esc(selectedOrder.district)}</p><p><b>العنوان:</b> ${esc(selectedOrder.address)}</p><p><b>ملاحظة:</b> ${esc(selectedOrder.note||"لا توجد")}</p><ul>${lines}</ul><p><b>الإجمالي:</b> ${money(selectedOrder.total)}</p>`;
-  $("orderDetailMessage").textContent=""; $("orderDialog").showModal();
+  const b = e.target.closest("[data-order]");
+  if (!b) return;
+
+  selectedOrder = orders.find(o => o.id === b.dataset.order);
+  if (!selectedOrder) return;
+
+  $("orderTitle").textContent = "طلب " + selectedOrder.order_code;
+  $("orderStatus").value = selectedOrder.status;
+
+  const lines = (selectedOrder.order_items || []).map(i =>
+    `<li>${esc(i.product_name)} — ${i.quantity} × ${money(i.unit_price)}</li>`
+  ).join("");
+
+  $("orderDetails").innerHTML = `
+    <p><b>الزبون:</b> ${esc(selectedOrder.customer_name)}</p>
+    <p><b>الهاتف:</b> ${esc(selectedOrder.customer_phone)}</p>
+    <p><b>المنطقة:</b> ${esc(selectedOrder.district)}</p>
+    <p><b>العنوان:</b> ${esc(selectedOrder.address)}</p>
+    <p><b>ملاحظة:</b> ${esc(selectedOrder.note || "لا توجد")}</p>
+    <ul>${lines}</ul>
+    <p><b>الإجمالي:</b> ${money(selectedOrder.total)}</p>
+  `;
+
+  $("orderDetailMessage").textContent = "";
+  $("orderDialog").showModal();
 });
-$("saveOrderStatus").addEventListener("click", async()=>{
-  if(!selectedOrder) return;
-  const {error}=await db.from("orders").update({status:$("orderStatus").value}).eq("id",selectedOrder.id);
-  $("orderDetailMessage").textContent=error ? error.message : "تم تحديث حالة الطلب.";
-  if(!error) await loadOrders();
+
+$("saveOrderStatus").addEventListener("click", async () => {
+  if (!selectedOrder) return;
+
+  const { error } = await db
+    .from("orders")
+    .update({ status: $("orderStatus").value })
+    .eq("id", selectedOrder.id);
+
+  $("orderDetailMessage").textContent = error
+    ? error.message
+    : "تم تحديث حالة الطلب.";
+
+  if (!error) await loadOrders();
 });
-$("closeOrderDialog").addEventListener("click",()=> $("orderDialog").close());
-$("refreshProducts").addEventListener("click",loadProducts);
-$("refreshOrders").addEventListener("click",loadOrders);
-db.auth.onAuthStateChange(() => setTimeout(showSession,0));
+
+$("closeOrderDialog").addEventListener("click", () => $("orderDialog").close());
+
+$("refreshProducts").addEventListener("click", loadProducts);
+
+$("refreshOrders").addEventListener("click", loadOrders);
+
+db.auth.onAuthStateChange(() => setTimeout(showSession, 0));
+
 showSession();
