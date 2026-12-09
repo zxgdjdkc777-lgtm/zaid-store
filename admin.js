@@ -1,16 +1,23 @@
-
 const { createClient } = supabase;
 const db = createClient(window.SUPABASE_URL, window.SUPABASE_PUBLISHABLE_KEY);
 const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat("ar-SY").format(Number(n || 0)) + " ل.س";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let products = [], orders = [], selectedOrder = null;
+let products = [];
+let orders = [];
+let banners = [];
+let selectedOrder = null;
 
 async function isAdmin() {
   const { data: { user } } = await db.auth.getUser();
   if (!user) return false;
-  const { data, error } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
+
+  const { data, error } = await db.from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
   if (error) throw error;
   return data?.role === "admin";
 }
@@ -18,32 +25,60 @@ async function isAdmin() {
 async function showSession() {
   try {
     const ok = await isAdmin();
+
     $("loginPanel").hidden = ok;
     $("dashboard").hidden = !ok;
     $("logoutBtn").hidden = !ok;
+
     if (ok) {
-      await Promise.all([loadProducts(), loadOrders()]);
+      await loadProducts();
+      await Promise.all([
+        loadOrders(),
+        loadBanners()
+      ]);
     } else {
       const { data: { user } } = await db.auth.getUser();
-      if (user) $("loginMessage").textContent = "هذا الحساب ليس لديه صلاحية مدير. اطلب تفعيل دور admin من إعدادات قاعدة البيانات.";
+
+      if (user) {
+        $("loginMessage").textContent =
+          "هذا الحساب ليس لديه صلاحية مدير.";
+      }
     }
   } catch (e) {
-    $("loginMessage").textContent = "تعذّر التحقق من صلاحية المدير: " + e.message;
+    $("loginMessage").textContent =
+      "تعذّر التحقق من صلاحية المدير: " + e.message;
   }
 }
 
 async function uploadProductImage(file) {
   if (!file) return null;
-  if (!file.type.startsWith("image/")) throw new Error("يرجى اختيار ملف صورة.");
-  if (file.size > 5 * 1024 * 1024) throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميغابايت.");
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+
+  if (!file.type.startsWith("image/")) {
+    throw new Error("يرجى اختيار ملف صورة.");
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميغابايت.");
+  }
+
+  const ext = (file.name.split(".").pop() || "jpg")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "") || "jpg";
+
   const path = `${Date.now()}-${crypto.randomUUID()}.${ext}`;
-  const { error } = await db.storage.from("product-images").upload(path, file, {
-    upsert: false,
-    contentType: file.type
-  });
+
+  const { error } = await db.storage
+    .from("product-images")
+    .upload(path, file, {
+      upsert: false,
+      contentType: file.type
+    });
+
   if (error) throw error;
-  return db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+
+  return db.storage
+    .from("product-images")
+    .getPublicUrl(path).data.publicUrl;
 }
 
 async function loadProducts() {
@@ -57,6 +92,7 @@ async function loadProducts() {
   }
 
   products = data || [];
+
   $("productCount").textContent = products.length;
 
   $("productsTable").innerHTML = products.map(p => `<tr>
@@ -69,7 +105,235 @@ async function loadProducts() {
       <button class="small-btn danger" data-delete="${p.id}">حذف</button>
     </td>
   </tr>`).join("") || `<tr><td colspan="5">لا توجد منتجات بعد.</td></tr>`;
+
+  fillBannerProducts();
+  renderBanners();
 }
+
+function fillBannerProducts() {
+  const select = $("bannerProduct");
+  const current = select.value;
+
+  select.innerHTML =
+    `<option value="">إعلان مستقل بدون منتج</option>` +
+    products.map(p =>
+      `<option value="${p.id}">${esc(p.name)} — ${money(p.price)}${p.active ? "" : " (مخفي)"}</option>`
+    ).join("");
+
+  select.value = current;
+}
+
+async function loadBanners() {
+  const { data, error } = await db.from("store_banners")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    $("bannerMessage").textContent =
+      "تعذّر تحميل الإعلانات: " + error.message;
+    return;
+  }
+
+  banners = data || [];
+  renderBanners();
+}
+
+function renderBanners() {
+  $("bannerCount").textContent = banners.length;
+
+  $("bannersTable").innerHTML = banners.map(b => {
+    const p = products.find(x => x.id === b.product_id);
+
+    return `<tr>
+      <td>${esc(b.title)}</td>
+      <td>${esc(p?.name || "إعلان مستقل")}</td>
+      <td>${esc(b.duration)} ثانية</td>
+      <td>${esc(b.sort_order)}</td>
+      <td>${b.active ? "ظاهر" : "مخفي"}</td>
+      <td class="action-cell">
+        <button class="small-btn" data-banner-edit="${b.id}">تعديل</button>
+        <button class="small-btn" data-banner-toggle="${b.id}">${b.active ? "إخفاء" : "إظهار"}</button>
+        <button class="small-btn danger" data-banner-delete="${b.id}">حذف</button>
+      </td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="6">لا توجد إعلانات بعد.</td></tr>`;
+}
+
+function resetBannerForm() {
+  $("bannerForm").reset();
+  $("bannerId").value = "";
+  $("bannerDuration").value = 4;
+  $("bannerSort").value = 0;
+  $("bannerActive").checked = true;
+  $("saveBannerBtn").textContent = "حفظ الإعلان";
+  $("cancelBannerEdit").hidden = true;
+}
+
+$("bannerForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  $("bannerMessage").textContent = "جارٍ حفظ الإعلان…";
+  $("saveBannerBtn").disabled = true;
+
+  try {
+    const id = $("bannerId").value;
+    const productId = $("bannerProduct").value || null;
+    const file = $("bannerImageFile").files[0];
+
+    const row = {
+      title: $("bannerTitle").value.trim(),
+      description: $("bannerDescription").value.trim(),
+      product_id: productId,
+      duration: Number($("bannerDuration").value),
+      sort_order: Number($("bannerSort").value),
+      active: $("bannerActive").checked
+    };
+
+    if (!row.title) {
+      throw new Error("اكتب عنوان الإعلان.");
+    }
+
+    if (!Number.isInteger(row.duration) ||
+        row.duration < 2 ||
+        row.duration > 30) {
+      throw new Error("مدة العرض يجب أن تكون بين 2 و30 ثانية.");
+    }
+
+    if (!Number.isInteger(row.sort_order) ||
+        row.sort_order < 0) {
+      throw new Error("ترتيب الإعلان غير صالح.");
+    }
+
+    if (file) {
+      row.image_url = await uploadProductImage(file);
+    }
+
+    let result;
+
+    if (id) {
+      result = await db.from("store_banners")
+        .update(row)
+        .eq("id", id)
+        .select("id")
+        .single();
+    } else {
+      result = await db.from("store_banners")
+        .insert(row)
+        .select("id")
+        .single();
+    }
+
+    if (result.error) throw result.error;
+
+    resetBannerForm();
+
+    $("bannerMessage").textContent =
+      "تم حفظ الإعلان بنجاح.";
+
+    await loadBanners();
+
+  } catch (error) {
+    $("bannerMessage").textContent =
+      "تعذّر حفظ الإعلان: " + error.message;
+  } finally {
+    $("saveBannerBtn").disabled = false;
+  }
+});
+
+$("bannersTable").addEventListener("click", async e => {
+  const edit = e.target.closest("[data-banner-edit]");
+  const toggle = e.target.closest("[data-banner-toggle]");
+  const del = e.target.closest("[data-banner-delete]");
+
+  if (edit) {
+    const b = banners.find(x => x.id === edit.dataset.bannerEdit);
+    if (!b) return;
+
+    $("bannerId").value = b.id;
+    $("bannerTitle").value = b.title;
+    $("bannerDescription").value = b.description || "";
+    $("bannerProduct").value = b.product_id || "";
+    $("bannerDuration").value = b.duration;
+    $("bannerSort").value = b.sort_order;
+    $("bannerActive").checked = b.active;
+    $("bannerImageFile").value = "";
+
+    $("saveBannerBtn").textContent = "حفظ التعديلات";
+    $("cancelBannerEdit").hidden = false;
+    $("bannerMessage").textContent = "";
+
+    $("bannerForm").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
+  if (toggle) {
+    const b = banners.find(x => x.id === toggle.dataset.bannerToggle);
+    if (!b) return;
+
+    toggle.disabled = true;
+
+    try {
+      const { error } = await db.from("store_banners")
+        .update({ active: !b.active })
+        .eq("id", b.id)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      $("bannerMessage").textContent =
+        b.active ? "تم إخفاء الإعلان." : "تم إظهار الإعلان.";
+
+      await loadBanners();
+    } catch (error) {
+      $("bannerMessage").textContent = error.message;
+    } finally {
+      toggle.disabled = false;
+    }
+  }
+
+  if (del) {
+    const b = banners.find(x => x.id === del.dataset.bannerDelete);
+    if (!b) return;
+
+    if (!confirm(`هل تريد حذف الإعلان "${b.title}"؟`)) return;
+
+    del.disabled = true;
+
+    try {
+      const { error } = await db.from("store_banners")
+        .delete()
+        .eq("id", b.id)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      if ($("bannerId").value === b.id) {
+        resetBannerForm();
+      }
+
+      $("bannerMessage").textContent = "تم حذف الإعلان.";
+      await loadBanners();
+
+    } catch (error) {
+      $("bannerMessage").textContent =
+        "تعذّر حذف الإعلان: " + error.message;
+    } finally {
+      del.disabled = false;
+    }
+  }
+});
+
+$("cancelBannerEdit").addEventListener("click", () => {
+  resetBannerForm();
+  $("bannerMessage").textContent = "";
+});
+
+$("refreshBanners").addEventListener("click", loadBanners);
 
 async function loadOrders() {
   const { data, error } = await db.from("orders")
@@ -120,6 +384,7 @@ $("logoutBtn").addEventListener("click", async () => {
 
 $("productForm").addEventListener("submit", async e => {
   e.preventDefault();
+
   $("productMessage").textContent = "جارٍ إضافة المنتج…";
 
   try {
@@ -146,7 +411,8 @@ $("productForm").addEventListener("submit", async e => {
       await loadProducts();
     }
   } catch (error) {
-    $("productMessage").textContent = "تعذرت إضافة المنتج: " + error.message;
+    $("productMessage").textContent =
+      "تعذرت إضافة المنتج: " + error.message;
   }
 });
 
@@ -177,14 +443,12 @@ $("productsTable").addEventListener("click", async e => {
     del.disabled = true;
 
     try {
-      const { data, error } = await db
-        .from("products")
+      const { data, error } = await db.from("products")
         .delete()
         .eq("id", p.id)
         .select("id");
 
       if (error && error.code === "23503") {
-
         const { data: updated, error: hideError } = await db
           .from("products")
           .update({ active: false })
@@ -198,7 +462,7 @@ $("productsTable").addEventListener("click", async e => {
         }
 
         $("productMessage").textContent =
-          "تم إخفاء المنتج من المتجر مع الحفاظ على الطلبات السابقة.";
+          "تم إخفاء المنتج مع الحفاظ على الطلبات السابقة.";
 
       } else if (error) {
         throw error;
@@ -212,6 +476,7 @@ $("productsTable").addEventListener("click", async e => {
       }
 
       await loadProducts();
+      await loadBanners();
 
     } catch (error) {
       $("productMessage").textContent =
@@ -241,10 +506,11 @@ $("editForm").addEventListener("submit", async e => {
       changes.image_url = await uploadProductImage(file);
     }
 
-    const { error } = await db
-      .from("products")
+    const { error } = await db.from("products")
       .update(changes)
-      .eq("id", id);
+      .eq("id", id)
+      .select("id")
+      .single();
 
     $("editMessage").textContent = error
       ? error.message
@@ -291,10 +557,11 @@ $("ordersTable").addEventListener("click", e => {
 $("saveOrderStatus").addEventListener("click", async () => {
   if (!selectedOrder) return;
 
-  const { error } = await db
-    .from("orders")
+  const { error } = await db.from("orders")
     .update({ status: $("orderStatus").value })
-    .eq("id", selectedOrder.id);
+    .eq("id", selectedOrder.id)
+    .select("id")
+    .single();
 
   $("orderDetailMessage").textContent = error
     ? error.message
@@ -303,10 +570,11 @@ $("saveOrderStatus").addEventListener("click", async () => {
   if (!error) await loadOrders();
 });
 
-$("closeOrderDialog").addEventListener("click", () => $("orderDialog").close());
+$("closeOrderDialog").addEventListener("click", () => {
+  $("orderDialog").close();
+});
 
 $("refreshProducts").addEventListener("click", loadProducts);
-
 $("refreshOrders").addEventListener("click", loadOrders);
 
 db.auth.onAuthStateChange(() => setTimeout(showSession, 0));
