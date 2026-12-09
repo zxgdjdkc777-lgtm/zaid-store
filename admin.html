@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -11,70 +12,213 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="admin.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+
+    #bannerForm select,
+    #bannerForm textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-family: inherit;
+      background: white;
+      color: #241735;
+      box-sizing: border-box;
+    }
+
+    .banner-options {
+      grid-column: 1 / -1;
+      background: #f5f0fc;
+      padding: 18px;
+      border-radius: 14px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .banner-options h3 {
+      margin: 0 0 5px;
+      color: #5935a5;
+    }
+
+    .banner-options label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #30243e;
+    }
+
+    .banner-options input {
+      accent-color: #5935a5;
+      width: 18px;
+      height: 18px;
+    }
+
+    #bannerPreview {
+      grid-column: 1 / -1;
+      width: 100%;
+      aspect-ratio: 2.5 / 1;
+      object-fit: cover;
+      border-radius: 14px;
+    }
+
+    .banner-help {
+      grid-column: 1 / -1;
+      padding: 12px;
+      background: #f5f0fc;
+      border-radius: 10px;
+      color: #5935a5;
+      font-size: 13px;
+    }
+
+    #orderDialog .dialog-card,
+    #editDialog .dialog-card {
+      color: #241735;
+    }
+
+    #orderDetails p,
+    #orderDetails li {
+      color: #30243e;
+    }
+  </style>
 </head>
+
 <body class="admin-body">
+
   <header class="admin-top">
-    <a class="brand" href="index.html"><span class="brand-mark">Z</span><span>Zaid <b>Store</b><small>لوحة الإدارة</small></span></a>
-    <div class="admin-top-actions"><a class="text-btn" href="index.html">عرض المتجر</a><button class="gold-btn" id="logoutBtn">تسجيل الخروج</button></div>
+    <a class="brand" href="index.html">
+      <span class="brand-mark">Z</span>
+      <span>Zaid <b>Store</b><small>لوحة الإدارة</small></span>
+    </a>
+
+    <div class="admin-top-actions">
+      <a class="text-btn" href="index.html">عرض المتجر</a>
+      <button class="gold-btn" id="logoutBtn" hidden>تسجيل الخروج</button>
+    </div>
   </header>
 
   <main class="admin-main">
+
     <section id="loginPanel" class="admin-panel login-panel">
       <span class="eyebrow">منطقة المدير</span>
       <h1>تسجيل دخول الإدارة</h1>
       <p class="muted">استخدم حساب المدير المعتمد في متجر زيد.</p>
-      <label>البريد الإلكتروني<input type="email" id="adminEmail" autocomplete="username"></label>
-      <label>كلمة المرور<input type="password" id="adminPassword" autocomplete="current-password"></label>
+
+      <label>البريد الإلكتروني
+        <input type="email" id="adminEmail" autocomplete="username">
+      </label>
+
+      <label>كلمة المرور
+        <input type="password" id="adminPassword" autocomplete="current-password">
+      </label>
+
       <button class="gold-btn full" id="loginBtn">دخول</button>
       <p class="form-message" id="loginMessage"></p>
     </section>
 
     <section id="dashboard" hidden>
+
       <div class="admin-welcome">
         <div>
           <span class="eyebrow">Zaid Store</span>
           <h1>لوحة التحكم</h1>
           <p class="muted">إدارة المنتجات والطلبات والإعلانات من مكان واحد.</p>
         </div>
+
         <div class="admin-stats">
-          <article><small>المنتجات</small><b id="productCount">—</b></article>
-          <article><small>الطلبات</small><b id="orderCount">—</b></article>
-          <article><small>الإعلانات</small><b id="bannerCount">—</b></article>
+          <article>
+            <small>المنتجات</small>
+            <b id="productCount">—</b>
+          </article>
+
+          <article>
+            <small>الطلبات</small>
+            <b id="orderCount">—</b>
+          </article>
+
+          <article>
+            <small>الإعلانات</small>
+            <b id="bannerCount">—</b>
+          </article>
         </div>
       </div>
 
       <section class="admin-panel">
+
         <div class="admin-section-head">
           <div>
-            <span class="eyebrow">العروض والتسويق</span>
+            <span class="eyebrow">واجهة المتجر والتسويق</span>
             <h2>إدارة الإعلانات المتحركة</h2>
           </div>
+
           <button class="outline-btn" id="refreshBanners" type="button">تحديث</button>
         </div>
 
-        <p class="muted">تحكم بالإعلانات التي تظهر في واجهة المتجر الرئيسية.</p>
+        <p class="muted">
+          تحكم بالعروض والهدايا والمناسبات والصور التي تظهر في واجهة المتجر.
+        </p>
 
         <form id="bannerForm" class="product-form">
+
           <input type="hidden" id="bannerId">
 
-          <label class="wide">عنوان الإعلان
-            <input id="bannerTitle" required maxlength="120" placeholder="مثال: عروض اليوم">
+          <label class="wide">نوع الإعلان
+            <select id="bannerType">
+              <option value="general">📢 إعلان عام</option>
+              <option value="offer">🔥 عروض وتخفيضات</option>
+              <option value="gift">🎁 هدايا للزبائن</option>
+              <option value="occasion">🎉 مناسبات وتهاني</option>
+              <option value="product">🛍️ إعلان عن منتج</option>
+              <option value="image">🖼️ صورة فقط</option>
+            </select>
           </label>
 
-          <label class="wide">وصف الإعلان
-            <textarea id="bannerDescription" rows="3" maxlength="500" placeholder="اكتب تفاصيل العرض هنا"></textarea>
+          <label class="wide">عنوان الإعلان (اختياري)
+            <input id="bannerTitle" maxlength="120" placeholder="مثال: هدية لكل زبون">
           </label>
 
-          <label class="wide">اختيار منتج للإعلان عنه
+          <label class="wide">وصف الإعلان (اختياري)
+            <textarea id="bannerDescription" rows="3" maxlength="500" placeholder="اكتب تفاصيل الإعلان أو الهدية هنا"></textarea>
+          </label>
+
+          <label class="wide">ربط الإعلان بمنتج (اختياري)
             <select id="bannerProduct">
               <option value="">إعلان مستقل بدون منتج</option>
             </select>
           </label>
 
-          <label class="wide">صورة الإعلان (اختياري)
+          <label class="wide">صورة الإعلان
             <input id="bannerImageFile" type="file" accept="image/*">
-            <small>اختر صورة من الهاتف</small>
+            <small>اختر صورة من الهاتف لتغطية مساحة الإعلان بالكامل.</small>
           </label>
+
+          <img id="bannerPreview" alt="معاينة صورة الإعلان" hidden>
+
+          <div class="banner-help">
+            يفضل اختيار صورة أفقية بقياس 1200 × 480 بكسل للحصول على عرض أفضل.
+          </div>
+
+          <div class="banner-options">
+            <h3>التحكم بمظهر الإعلان</h3>
+
+            <label>
+              <input id="bannerShowText" type="checkbox" checked>
+              إظهار الكتابة فوق الصورة
+            </label>
+
+            <label>
+              <input id="bannerShowPrice" type="checkbox" checked>
+              إظهار سعر المنتج
+            </label>
+
+            <label>
+              <input id="bannerShowButton" type="checkbox" checked>
+              إظهار زر تسوّق الآن
+            </label>
+          </div>
 
           <label>مدة العرض بالثواني
             <input id="bannerDuration" type="number" min="2" max="30" step="1" value="4" required>
@@ -89,9 +233,14 @@
             عرض الإعلان في المتجر
           </label>
 
-          <button class="gold-btn" id="saveBannerBtn" type="submit">حفظ الإعلان</button>
+          <button class="gold-btn" id="saveBannerBtn" type="submit">
+            حفظ الإعلان
+          </button>
 
-          <button class="outline-btn" id="cancelBannerEdit" type="button" hidden>إلغاء التعديل</button>
+          <button class="outline-btn" id="cancelBannerEdit" type="button" hidden>
+            إلغاء التعديل
+          </button>
+
         </form>
 
         <p class="form-message" id="bannerMessage"></p>
@@ -111,55 +260,246 @@
             <tbody id="bannersTable"></tbody>
           </table>
         </div>
+
       </section>
 
       <section class="admin-panel">
-        <div class="admin-section-head"><div><span class="eyebrow">المخزون</span><h2>إضافة منتج</h2></div></div>
+
+        <div class="admin-section-head">
+          <div>
+            <span class="eyebrow">المخزون</span>
+            <h2>إضافة منتج</h2>
+          </div>
+        </div>
+
         <form id="productForm" class="product-form">
-          <label>اسم المنتج<input id="pName" required maxlength="120"></label>
-          <label>السعر بالليرة السورية<input id="pPrice" type="number" min="0" step="1" required></label>
-          <label>الكمية المتوفرة<input id="pStock" type="number" min="0" step="1" value="0"></label>
-          <label class="wide">صورة المنتج (اختياري)<input id="pImageFile" type="file" accept="image/*" capture="environment"><small>اختر صورة من الهاتف</small></label>
-          <label class="check-label"><input id="pActive" type="checkbox" checked> عرض المنتج في المتجر</label>
-          <button class="gold-btn" type="submit" id="saveProductBtn">إضافة المنتج</button>
+
+          <label>اسم المنتج
+            <input id="pName" required maxlength="120">
+          </label>
+
+          <label>السعر بالليرة السورية
+            <input id="pPrice" type="number" min="0" step="1" required>
+          </label>
+
+          <label>الكمية المتوفرة
+            <input id="pStock" type="number" min="0" step="1" value="0">
+          </label>
+
+          <label class="wide">صورة المنتج (اختياري)
+            <input id="pImageFile" type="file" accept="image/*">
+            <small>اختر صورة من الهاتف</small>
+          </label>
+
+          <label class="check-label">
+            <input id="pActive" type="checkbox" checked>
+            عرض المنتج في المتجر
+          </label>
+
+          <button class="gold-btn" type="submit" id="saveProductBtn">
+            إضافة المنتج
+          </button>
+
         </form>
+
         <p class="form-message" id="productMessage"></p>
+
       </section>
 
       <section class="admin-panel">
-        <div class="admin-section-head"><div><span class="eyebrow">قائمة المخزون</span><h2>منتجات المتجر</h2></div><button class="outline-btn" id="refreshProducts">تحديث</button></div>
-        <div class="table-wrap"><table><thead><tr><th>المنتج</th><th>السعر</th><th>الكمية</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="productsTable"></tbody></table></div>
+
+        <div class="admin-section-head">
+          <div>
+            <span class="eyebrow">قائمة المخزون</span>
+            <h2>منتجات المتجر</h2>
+          </div>
+
+          <button class="outline-btn" id="refreshProducts">تحديث</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>المنتج</th>
+                <th>السعر</th>
+                <th>الكمية</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="productsTable"></tbody>
+          </table>
+        </div>
+
       </section>
 
       <section class="admin-panel">
-        <div class="admin-section-head"><div><span class="eyebrow">طلبات الزبائن</span><h2>الطلبات الأخيرة</h2></div><button class="outline-btn" id="refreshOrders">تحديث</button></div>
-        <div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>الزبون</th><th>الهاتف</th><th>المجموع</th><th>الحالة</th><th>التفاصيل</th></tr></thead><tbody id="ordersTable"></tbody></table></div>
+
+        <div class="admin-section-head">
+          <div>
+            <span class="eyebrow">طلبات الزبائن</span>
+            <h2>الطلبات الأخيرة</h2>
+          </div>
+
+          <button class="outline-btn" id="refreshOrders">تحديث</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>رقم الطلب</th>
+                <th>الزبون</th>
+                <th>الهاتف</th>
+                <th>المجموع</th>
+                <th>الحالة</th>
+                <th>التفاصيل</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTable"></tbody>
+          </table>
+        </div>
+
         <p class="form-message" id="orderMessage"></p>
+
       </section>
+
     </section>
+
   </main>
 
-  <dialog id="editDialog"><form method="dialog" class="dialog-card" id="editForm">
-    <button class="close-btn dialog-close" value="cancel">×</button><span class="eyebrow">تعديل المخزون</span><h2>تعديل المنتج</h2>
-    <input type="hidden" id="editId">
-    <label>اسم المنتج<input id="editName" required></label>
-    <label>السعر<input id="editPrice" type="number" min="0" step="1" required></label>
-    <label>الكمية<input id="editStock" type="number" min="0" step="1"></label>
-    <label>تغيير صورة المنتج (اختياري)<input id="editImageFile" type="file" accept="image/*"><small>اختر صورة جديدة من الهاتف</small></label>
-    <label class="check-label"><input id="editActive" type="checkbox"> عرض المنتج</label>
-    <button class="gold-btn full" id="updateProductBtn" type="submit">حفظ التعديلات</button>
-    <p class="form-message" id="editMessage"></p>
-  </form></dialog>
+  <dialog id="editDialog">
 
-  <dialog id="orderDialog"><div class="dialog-card">
-    <button class="close-btn dialog-close" id="closeOrderDialog">×</button><span class="eyebrow">تفاصيل الطلب</span><h2 id="orderTitle">الطلب</h2>
-    <div id="orderDetails" class="order-details"></div>
-    <label>حالة الطلب<select id="orderStatus"><option>طلب جديد</option><option>قيد التجهيز</option><option>تم الشحن</option><option>تم التسليم</option><option>ملغي</option></select></label>
-    <button class="gold-btn full" id="saveOrderStatus">حفظ الحالة</button>
-    <p class="form-message" id="orderDetailMessage"></p>
-  </div></dialog>
+    <form method="dialog" class="dialog-card" id="editForm">
+
+      <button class="close-btn dialog-close" value="cancel" type="button" onclick="document.getElementById('editDialog').close()">×</button>
+
+      <span class="eyebrow">تعديل المخزون</span>
+      <h2>تعديل المنتج</h2>
+
+      <input type="hidden" id="editId">
+
+      <label>اسم المنتج
+        <input id="editName" required>
+      </label>
+
+      <label>السعر
+        <input id="editPrice" type="number" min="0" step="1" required>
+      </label>
+
+      <label>الكمية
+        <input id="editStock" type="number" min="0" step="1">
+      </label>
+
+      <label>تغيير صورة المنتج (اختياري)
+        <input id="editImageFile" type="file" accept="image/*">
+        <small>اختر صورة جديدة من الهاتف</small>
+      </label>
+
+      <label class="check-label">
+        <input id="editActive" type="checkbox">
+        عرض المنتج
+      </label>
+
+      <button class="gold-btn full" id="updateProductBtn" type="submit">
+        حفظ التعديلات
+      </button>
+
+      <p class="form-message" id="editMessage"></p>
+
+    </form>
+
+  </dialog>
+
+  <dialog id="orderDialog">
+
+    <div class="dialog-card">
+
+      <button class="close-btn dialog-close" id="closeOrderDialog">×</button>
+
+      <span class="eyebrow">تفاصيل الطلب</span>
+      <h2 id="orderTitle">الطلب</h2>
+
+      <div id="orderDetails" class="order-details"></div>
+
+      <label>حالة الطلب
+        <select id="orderStatus">
+          <option>طلب جديد</option>
+          <option>قيد التجهيز</option>
+          <option>تم الشحن</option>
+          <option>تم التسليم</option>
+          <option>ملغي</option>
+        </select>
+      </label>
+
+      <button class="gold-btn full" id="saveOrderStatus">
+        حفظ الحالة
+      </button>
+
+      <p class="form-message" id="orderDetailMessage"></p>
+
+    </div>
+
+  </dialog>
 
   <script src="config.js"></script>
   <script src="admin.js"></script>
+
+  <script>
+    (function () {
+      const fileInput = document.getElementById("bannerImageFile");
+      const preview = document.getElementById("bannerPreview");
+      const form = document.getElementById("bannerForm");
+
+      let previewUrl = null;
+
+      function clearPreview() {
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+          previewUrl = null;
+        }
+
+        preview.hidden = true;
+        preview.removeAttribute("src");
+      }
+
+      fileInput.addEventListener("change", function () {
+        clearPreview();
+
+        const file = this.files[0];
+
+        if (!file || !file.type.startsWith("image/")) {
+          return;
+        }
+
+        previewUrl = URL.createObjectURL(file);
+        preview.src = previewUrl;
+        preview.hidden = false;
+      });
+
+      form.addEventListener("reset", clearPreview);
+
+      document.getElementById("bannerType")
+        .addEventListener("change", function () {
+
+          const imageOnly = this.value === "image";
+          const productAd =
+            this.value === "offer" ||
+            this.value === "product";
+
+          document.getElementById("bannerShowText").checked =
+            !imageOnly;
+
+          document.getElementById("bannerShowPrice").checked =
+            productAd;
+
+          document.getElementById("bannerShowButton").checked =
+            productAd;
+        });
+
+    })();
+  </script>
+
 </body>
 </html>
