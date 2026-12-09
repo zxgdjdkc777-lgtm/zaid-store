@@ -30,7 +30,88 @@
     </section>
 
     <section id="dashboard" hidden>
-      <div class="admin-welcome"><div><span class="eyebrow">Zaid Store</span><h1>لوحة التحكم</h1><p class="muted">إدارة المنتجات والطلبات من مكان واحد.</p></div><div class="admin-stats"><article><small>المنتجات</small><b id="productCount">—</b></article><article><small>الطلبات</small><b id="orderCount">—</b></article></div></div>
+      <div class="admin-welcome">
+        <div>
+          <span class="eyebrow">Zaid Store</span>
+          <h1>لوحة التحكم</h1>
+          <p class="muted">إدارة المنتجات والطلبات والإعلانات من مكان واحد.</p>
+        </div>
+        <div class="admin-stats">
+          <article><small>المنتجات</small><b id="productCount">—</b></article>
+          <article><small>الطلبات</small><b id="orderCount">—</b></article>
+          <article><small>الإعلانات</small><b id="bannerCount">—</b></article>
+        </div>
+      </div>
+
+      <section class="admin-panel">
+        <div class="admin-section-head">
+          <div>
+            <span class="eyebrow">العروض والتسويق</span>
+            <h2>إدارة الإعلانات المتحركة</h2>
+          </div>
+          <button class="outline-btn" id="refreshBanners" type="button">تحديث</button>
+        </div>
+
+        <p class="muted">تحكم بالإعلانات التي تظهر في واجهة المتجر الرئيسية.</p>
+
+        <form id="bannerForm" class="product-form">
+          <input type="hidden" id="bannerId">
+
+          <label class="wide">عنوان الإعلان
+            <input id="bannerTitle" required maxlength="120" placeholder="مثال: عروض اليوم">
+          </label>
+
+          <label class="wide">وصف الإعلان
+            <textarea id="bannerDescription" rows="3" maxlength="500" placeholder="اكتب تفاصيل العرض هنا"></textarea>
+          </label>
+
+          <label class="wide">اختيار منتج للإعلان عنه
+            <select id="bannerProduct">
+              <option value="">إعلان مستقل بدون منتج</option>
+            </select>
+          </label>
+
+          <label class="wide">صورة الإعلان (اختياري)
+            <input id="bannerImageFile" type="file" accept="image/*">
+            <small>اختر صورة من الهاتف</small>
+          </label>
+
+          <label>مدة العرض بالثواني
+            <input id="bannerDuration" type="number" min="2" max="30" step="1" value="4" required>
+          </label>
+
+          <label>ترتيب الإعلان
+            <input id="bannerSort" type="number" min="0" step="1" value="0" required>
+          </label>
+
+          <label class="check-label">
+            <input id="bannerActive" type="checkbox" checked>
+            عرض الإعلان في المتجر
+          </label>
+
+          <button class="gold-btn" id="saveBannerBtn" type="submit">حفظ الإعلان</button>
+
+          <button class="outline-btn" id="cancelBannerEdit" type="button" hidden>إلغاء التعديل</button>
+        </form>
+
+        <p class="form-message" id="bannerMessage"></p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الإعلان</th>
+                <th>المنتج</th>
+                <th>المدة</th>
+                <th>الترتيب</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="bannersTable"></tbody>
+          </table>
+        </div>
+      </section>
 
       <section class="admin-panel">
         <div class="admin-section-head"><div><span class="eyebrow">المخزون</span><h2>إضافة منتج</h2></div></div>
