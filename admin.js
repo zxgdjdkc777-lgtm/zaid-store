@@ -490,4 +490,184 @@
       .order("tickets", { ascending: false });
     if (error) throw error;
     $("pointsDrawEntriesBox").hidden = false;
-    $("poin
+    
+  $("pointsDrawEntriesTable").innerHTML =
+    (data || [])
+      .map(x => `<tr>
+        <td dir="ltr">${esc(x.customer_id)}</td>
+        <td>${fmt(x.tickets)}</td>
+        <td>${fmt(x.points_used)}</td>
+      </tr>`)
+      .join("") ||
+    '<tr><td colspan="3">لا توجد مشاركات في هذا السحب.</td></tr>';
+
+  $("pointsDrawEntriesBox").scrollIntoView({
+    behavior: "smooth",
+    block: "nearest"
+  });
+}
+
+async function loadPointsAdmin() {
+  ensurePointsPanel();
+  say("pointsMessage", "جارٍ تحميل بيانات النقاط...");
+
+  const [walletResult, drawResult] = await Promise.all([
+    db.from("zaid_points_wallets")
+      .select("customer_id,available_points,lifetime_points,spending_remainder,updated_at")
+      .order("available_points", { ascending: false }),
+
+    db.from("zaid_monthly_draws")
+      .select("id,draw_month,prize,status,winner_customer_id,created_at,drawn_at")
+      .order("draw_month", { ascending: false })
+      .limit(24)
+  ]);
+
+  if (walletResult.error)
+    throw new Error("تعذر قراءة محافظ النقاط: " + walletResult.error.message);
+
+  if (drawResult.error)
+    throw new Error("تعذر قراءة السحوبات: " + drawResult.error.message);
+
+  pointsWallets = walletResult.data || [];
+  pointsDraws = drawResult.data || [];
+
+  $("pointsCustomers").textContent = fmt(pointsWallets.length);
+
+  $("pointsAvailable").textContent = fmt(
+    pointsWallets.reduce((n, w) => n + Number(w.available_points || 0), 0)
+  );
+
+  $("pointsLifetime").textContent = fmt(
+    pointsWallets.reduce((n, w) => n + Number(w.lifetime_points || 0), 0)
+  );
+
+  renderPointsWallets();
+
+  $("pointsDrawTable").innerHTML = pointsDraws.map(d => `
+    <tr>
+      <td>${d.draw_month ? esc(String(d.draw_month).slice(0,7)) : "—"}</td>
+      <td>${esc(d.prize || "—")}</td>
+      <td>${d.status === "completed" ? "مكتمل" : d.status === "open" ? "جاهز" : esc(d.status || "—")}</td>
+      <td dir="ltr">${esc(d.winner_customer_id || "—")}</td>
+      <td>
+        <button type="button" class="small-btn"
+          data-action="entries" data-draw-id="${esc(d.id)}">المشاركات</button>
+        ${d.status === "open" ? `
+          <button type="button" class="small-btn"
+            data-action="complete" data-draw-id="${esc(d.id)}">تنفيذ السحب</button>
+        ` : ""}
+      </td>
+    </tr>
+  `).join("") || '<tr><td colspan="5">لا توجد سحوبات مسجلة.</td></tr>';
+
+  say("pointsMessage", "تم تحميل المحافظ والسحوبات بنجاح.");
+}
+
+async function showSession() {
+  try {
+    const user = await getUser();
+    const admin = await checkAdmin(user);
+
+    setLoginView(admin);
+
+    if (!admin) {
+      if (user)
+        say("loginMessage",
+          "تم تسجيل الدخول، لكن الحساب ليس مديراً. تحقق أن profiles.role يساوي admin.",
+          true
+        );
+      return;
+    }
+
+    say("loginMessage", "");
+
+    await loadProducts();
+
+    const results = await Promise.allSettled([
+      loadOrders(),
+      loadBanners(),
+      loadStats(),
+      loadPointsAdmin()
+    ]);
+
+    const failed = results.find(r => r.status === "rejected");
+
+    if (failed)
+      say("loginMessage",
+        "فُتحت لوحة الإدارة، لكن تعذر تحميل بعض البيانات: " +
+        errorText(failed.reason),
+        true
+      );
+
+  } catch (e) {
+    setLoginView(false);
+    say("loginMessage", errorText(e), true);
+  }
+}
+
+$("loginBtn").addEventListener("click", async () => {
+  if (busy) return;
+
+  busy = true;
+  $("loginBtn").disabled = true;
+  say("loginMessage", "جارٍ تسجيل الدخول...");
+
+  try {
+    const email = $("adminEmail").value.trim();
+    const password = $("adminPassword").value;
+
+    if (!email || !password)
+      throw new Error("أدخل البريد الإلكتروني وكلمة المرور.");
+
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+    if (!data?.user)
+      throw new Error("لم يرجع Supabase بيانات المستخدم.");
+
+    await showSession();
+
+  } catch (e) {
+    setLoginView(false);
+    say("loginMessage", errorText(e), true);
+
+  } finally {
+    busy = false;
+    $("loginBtn").disabled = false;
+  }
+});
+
+$("adminPassword").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("loginBtn").click();
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  try {
+    const { error } = await db.auth.signOut();
+    if (error) throw error;
+
+    setLoginView(false);
+    say("loginMessage", "تم تسجيل الخروج.");
+
+  } catch (e) {
+    say("loginMessage", errorText(e), true);
+  }
+});
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT" || !session?.user) {
+    setLoginView(false);
+    say("loginMessage", "تم تسجيل الخروج.");
+
+  } else if (event === "INITIAL_SESSION") {
+    window.setTimeout(() => showSession(), 0);
+  }
+});
+
+showSession();
+
+})();
+                      
