@@ -56,3 +56,158 @@ $('placeOrderBtn').addEventListener('click',async()=>{const btn=$('placeOrderBtn
 $('year').textContent=new Date().getFullYear();setAuthMode('login');renderCart();refreshUser();loadProducts();
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){currentUser=null;ordersRequest++;$('myOrdersList').textContent='';$('accountEmail').textContent='';if(accountDialog.open)accountDialog.close();}setTimeout(refreshUser,0);});
 // الإعلانات تُدار من index.html الحالي، دون تشغيل مؤقت ثانٍ.
+/* ==============================
+   نقاط زيد - واجهة الزبون
+============================== */
+
+(function initZaidPoints() {
+  const cartButton = $('cartBtn');
+  if (!cartButton || $('zaidPointsBtn')) return;
+
+  // زر نقاطي بجانب السلة
+  const pointsBtn = document.createElement('button');
+  pointsBtn.id = 'zaidPointsBtn';
+  pointsBtn.type = 'button';
+  pointsBtn.innerHTML = '🎁 نقاطي';
+  pointsBtn.style.cssText = `
+    margin-inline-start:8px;
+    padding:10px 12px;
+    border:1px solid #d6a64b;
+    border-radius:12px;
+    background:#fff8e9;
+    color:#765019;
+    font:inherit;
+    font-weight:800;
+    cursor:pointer;
+  `;
+  cartButton.insertAdjacentElement('afterend', pointsBtn);
+
+  // نافذة نقاط الزبون
+  const dialog = document.createElement('dialog');
+  dialog.id = 'zaidPointsDialog';
+  dialog.style.cssText = `
+    width:min(420px,92%);
+    border:0;
+    border-radius:20px;
+    padding:0;
+    color:#241735;
+    max-height:85vh;
+  `;
+
+  dialog.innerHTML = `
+    <div style="padding:22px;font-family:Cairo,sans-serif">
+      <button id="closeZaidPoints"
+        style="float:left;border:0;background:none;font-size:25px;cursor:pointer">×</button>
+
+      <h2 style="margin-top:5px">🎁 نقاط متجر زيد</h2>
+      <p id="zaidPointsMessage" style="color:#777">
+        جارٍ تحميل نقاطك...
+      </p>
+
+      <div style="background:#f5efff;border-radius:16px;padding:22px;text-align:center;margin:15px 0">
+        <small>نقاطك المتاحة</small>
+        <div id="zaidAvailablePoints"
+          style="font-size:38px;font-weight:900;color:#8054cc">—</div>
+        <small>نقطة</small>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="background:#f7f7f7;padding:13px;border-radius:12px">
+          <small>فرص السحب</small>
+          <strong id="zaidTickets"
+            style="display:block;font-size:23px">—</strong>
+        </div>
+        <div style="background:#f7f7f7;padding:13px;border-radius:12px">
+          <small>مجموع نقاطك المكتسبة</small>
+          <strong id="zaidLifetimePoints"
+            style="display:block;font-size:23px">—</strong>
+        </div>
+      </div>
+
+      <p id="zaidPointsRemainder"
+        style="color:#777;font-size:13px;margin-top:15px"></p>
+
+      <div style="background:#fff8e9;padding:13px;border-radius:12px;margin-top:15px">
+        🏆 كل 5 نقاط تمنحك فرصة في السحب الشهري على جائزة الموبايل.
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(dialog);
+
+  const fmt = n => new Intl.NumberFormat('ar-SY').format(Number(n || 0));
+
+  async function loadZaidPoints() {
+    const message = $('zaidPointsMessage');
+    message.textContent = 'جارٍ تحميل نقاطك...';
+
+    try {
+      await refreshUser();
+
+      if (!currentUser) {
+        $('zaidAvailablePoints').textContent = '—';
+        $('zaidTickets').textContent = '—';
+        $('zaidLifetimePoints').textContent = '—';
+        message.textContent = 'سجّل الدخول حتى تشوف نقاطك.';
+        $('zaidPointsRemainder').textContent = '';
+        return;
+      }
+
+      const { data, error } = await db
+        .from('zaid_points_wallets')
+        .select('available_points,lifetime_points,spending_remainder')
+        .eq('customer_id', currentUser.id)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const wallet = data || {
+        available_points: 0,
+        lifetime_points: 0,
+        spending_remainder: 0
+      };
+
+      const available = Number(wallet.available_points || 0);
+
+      $('zaidAvailablePoints').textContent = fmt(available);
+      $('zaidTickets').textContent = fmt(Math.floor(available / 5));
+      $('zaidLifetimePoints').textContent =
+        fmt(wallet.lifetime_points);
+
+      $('zaidPointsRemainder').textContent =
+        'رصيدك المتبقي من المبلغ: ' +
+        money(wallet.spending_remainder);
+
+      message.textContent = 'هذه نقاط حسابك في متجر زيد ❤️';
+
+    } catch (error) {
+      message.textContent = 'تعذّر تحميل النقاط: ' + error.message;
+    }
+  }
+
+  pointsBtn.addEventListener('click', async () => {
+    if (!currentUser) {
+      openAuth();
+      $('authMessage').textContent =
+        'سجّل الدخول حتى تشوف نقاطك.';
+      return;
+    }
+
+    if (!dialog.open) dialog.showModal();
+    await loadZaidPoints();
+  });
+
+  $('closeZaidPoints').addEventListener('click', () => dialog.close());
+
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  // تحديث بيانات الزبون بعد تسجيل الدخول
+  db.auth.onAuthStateChange(event => {
+    if (event === 'SIGNED_IN' && dialog.open) {
+      setTimeout(loadZaidPoints, 0);
+    }
+  });
+
+})();
