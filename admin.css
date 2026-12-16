@@ -2,3 +2,51 @@ body.admin-body{background:#0d0d0d;color:#f4f0e7}.admin-top{display:flex;align-i
 
 /* White and royal purple admin theme */
 body.admin-body{background:#faf8fd;color:#281b3c}.admin-top{background:#fff;border-bottom:1px solid #eee8f7}.admin-panel{background:#fff;border:1px solid #e8def4;box-shadow:0 12px 35px #3e217d0d}.admin-main h1,.admin-main h2{color:#281b3c}.admin-panel label{color:#4a3b60}.login-panel input,.dialog-card input,.product-form input,.admin-panel select{background:#fff;color:#281b3c;border:1px solid #d9cbed}.admin-stats article{background:#f6f1fc;border:1px solid #e5daf2}.admin-stats b{color:#5b35a5}.eyebrow{color:#7954c5}.gold-btn{background:linear-gradient(135deg,#7954c5,#4c2b91);color:#fff}.text-btn{color:#5b35a5}.outline-btn,.small-btn{color:#5b35a5;border-color:#bca5e2}.form-message{color:#5b35a5}th{color:#5b35a5}th,td{border-bottom-color:#eee8f7}.dialog-card{background:#fff;color:#281b3c;border-color:#d9cbed}.admin-main [hidden]{display:none!important}
+/* إصلاح نافذة تفاصيل الطلب وقائمة حالة الطلب */
+#orderDialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-width: 94vw;
+  max-height: 90vh;
+  overflow: visible;
+}
+
+#orderDialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+#orderDialog .dialog-card {
+  width: min(90vw, 440px);
+  min-width: 0;
+  max-height: 85vh;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+#orderDialog label {
+  display: block;
+  margin: 18px 0;
+  color: #281b3c;
+}
+
+#orderDialog select {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px;
+  margin-top: 8px;
+  background: #fff;
+  color: #281b3c;
+  border: 1px solid #bca5e2;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 17px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+#orderDialog select option {
+  background: #fff;
+  color: #281b3c;
+}
