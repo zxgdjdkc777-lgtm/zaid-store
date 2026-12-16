@@ -490,14 +490,15 @@
       .order("tickets", { ascending: false });
     if (error) throw error;
     $("pointsDrawEntriesBox").hidden = false;
-    
-  $("pointsDrawEntriesTable").innerHTML =
+      $("pointsDrawEntriesTable").innerHTML =
     (data || [])
-      .map(x => `<tr>
-        <td dir="ltr">${esc(x.customer_id)}</td>
-        <td>${fmt(x.tickets)}</td>
-        <td>${fmt(x.points_used)}</td>
-      </tr>`)
+      .map((x) => `
+        <tr>
+          <td dir="ltr">${esc(x.customer_id)}</td>
+          <td>${fmt(x.tickets)}</td>
+          <td>${fmt(x.points_used)}</td>
+        </tr>
+      `)
       .join("") ||
     '<tr><td colspan="3">لا توجد مشاركات في هذا السحب.</td></tr>';
 
