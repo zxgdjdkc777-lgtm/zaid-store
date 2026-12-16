@@ -498,4 +498,220 @@
         throw new Error("مدة الإعلان يجب أن تكون بين 2 و30 ثانية.");
       }
       if (!Number.isInteger(row.sort_order) || row.sort_order < 0) {
-       
+             if (bannerHasExtendedFields) {
+        row.banner_type = $("bannerType").value;
+        row.show_text = $("bannerShowText").checked;
+        row.show_price = $("bannerShowPrice").checked;
+        row.show_button = $("bannerShowButton").checked;
+      }
+
+      const image = await uploadImage($("bannerImageFile").files[0]);
+      const old = banners.find((b) => String(b.id) === String(id));
+      if (image) row.image_url = image;
+
+      if (!row.title && !row.description && !row.product_id && !image && !old?.image_url) {
+        throw new Error("أضف عنواناً أو وصفاً أو صورة أو اربط الإعلان بمنتج.");
+      }
+
+      let result = id
+        ? await db.from("store_banners").update(row).eq("id", id)
+        : await db.from("store_banners").insert(row);
+
+      if (result.error && bannerHasExtendedFields) {
+        delete row.banner_type;
+        delete row.show_text;
+        delete row.show_price;
+        delete row.show_button;
+
+        result = id
+          ? await db.from("store_banners").update(row).eq("id", id)
+          : await db.from("store_banners").insert(row);
+
+        if (!result.error) bannerHasExtendedFields = false;
+      }
+
+      if (result.error) throw result.error;
+
+      resetBanner();
+      say("bannerMessage", "تم حفظ الإعلان بنجاح.");
+      await loadBanners();
+
+    } catch (error) {
+      say("bannerMessage", error.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("bannersTable").addEventListener("click", async (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+
+    const d = btn.dataset;
+    const id = d.be || d.bt || d.bd;
+    const b = banners.find((x) => String(x.id) === String(id));
+    if (!b) return;
+
+    if (d.be) {
+      $("bannerId").value = b.id;
+      $("bannerTitle").value = b.title || "";
+      $("bannerDescription").value = b.description || "";
+      $("bannerProduct").value = b.product_id || "";
+      $("bannerType").value = b.banner_type || "general";
+      $("bannerShowText").checked = b.show_text !== false;
+      $("bannerShowPrice").checked = b.show_price === true;
+      $("bannerShowButton").checked = b.show_button === true;
+      $("bannerDuration").value = b.duration || 4;
+      $("bannerSort").value = b.sort_order || 0;
+      $("bannerActive").checked = !!b.active;
+      $("bannerImageFile").value = "";
+      $("saveBannerBtn").textContent = "حفظ التعديلات";
+      $("cancelBannerEdit").hidden = false;
+      $("bannerForm").scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+
+    if (d.bd && !confirm("هل تريد حذف الإعلان؟")) return;
+
+    btn.disabled = true;
+    try {
+      const result = d.bd
+        ? await db.from("store_banners").delete().eq("id", id)
+        : await db.from("store_banners").update({
+            active: !b.active
+          }).eq("id", id);
+
+      if (result.error) throw result.error;
+
+      say("bannerMessage", "تم تنفيذ العملية بنجاح.");
+      await loadBanners();
+
+    } catch (error) {
+      say("bannerMessage", error.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("cancelBannerEdit").addEventListener("click", resetBanner);
+  $("refreshBanners").addEventListener("click", () => {
+    loadBanners().catch((e) => say("bannerMessage", e.message, true));
+  });  const refreshProducts = $("refreshProducts");
+  if (refreshProducts) {
+    refreshProducts.addEventListener("click", () =>
+      loadProducts().catch((e) => say("productMessage", e.message, true))
+    );
+  }
+
+  const refreshOrders = $("refreshOrders");
+  if (refreshOrders) {
+    refreshOrders.addEventListener("click", () =>
+      loadOrders().catch((e) => say("orderMessage", e.message, true))
+    );
+  }
+
+  $("loginBtn").addEventListener("click", async () => {
+    if (busy) return;
+
+    busy = true;
+    $("loginBtn").disabled = true;
+    say("loginMessage", "جارٍ تسجيل الدخول...");
+
+    try {
+      const email = $("adminEmail").value.trim();
+      const password = $("adminPassword").value;
+
+      if (!email || !password) {
+        throw new Error("أدخل البريد الإلكتروني وكلمة المرور.");
+      }
+
+      const { error } = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      await showSession();
+
+    } catch (error) {
+      say("loginMessage", error.message || "تعذر تسجيل الدخول.", true);
+    } finally {
+      busy = false;
+      $("loginBtn").disabled = false;
+    }
+  });
+
+  $("adminPassword").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("loginBtn").click();
+  });
+
+  $("logoutBtn").addEventListener("click", async () => {
+    try {
+      const { error } = await db.auth.signOut();
+      if (error) throw error;
+
+      setLoginView(false);
+      say("loginMessage", "تم تسجيل الخروج.");
+
+    } catch (error) {
+      say("loginMessage", error.message, true);
+    }
+  });
+
+  async function showSession() {
+    try {
+      const user = await getUser();
+      const admin = await checkAdmin(user);
+
+      setLoginView(admin);
+
+      if (!admin) {
+        if (user) {
+          say(
+            "loginMessage",
+            "الحساب لا يملك صلاحية المدير. تأكد أن profiles.role يساوي admin.",
+            true
+          );
+        }
+        return;
+      }
+
+      say("loginMessage", "");
+
+      await loadProducts();
+
+      const results = await Promise.allSettled([
+        loadOrders(),
+        loadBanners()
+      ]);
+
+      const failed = results.find(
+        (r) => r.status === "rejected"
+      );
+
+      if (failed) {
+        say(
+          "loginMessage",
+          "تعذر تحميل بعض البيانات: " + failed.reason.message,
+          true
+        );
+      }
+
+    } catch (error) {
+      setLoginView(false);
+      say("loginMessage", error.message, true);
+    }
+  }
+
+  db.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      setTimeout(() => showSession(), 0);
+    } else {
+      setLoginView(false);
+    }
+  });
+
+  showSession();
+
+})();
