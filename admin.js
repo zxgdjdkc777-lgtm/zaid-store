@@ -1,9 +1,6 @@
+
 (() => {
   "use strict";
-
-  // =====================================
-  // 1. الإعدادات العامة
-  // =====================================
 
   const $ = id => document.getElementById(id);
 
@@ -21,10 +18,11 @@
     "'": "&#39;"
   })[c]);
 
-  const message = (id, text, error = false) => {
-    if (!$ (id)) return;
-    $(id).textContent = text;
-    $(id).style.color = error ? "#dc2626" : "#15803d";
+  const say = (id, text, bad = false) => {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = text || "";
+    el.style.color = bad ? "#dc2626" : "#15803d";
   };
 
   const required = [
@@ -49,7 +47,7 @@
 
   for (const id of required) {
     if (!$(id)) {
-      message("loginMessage", "عنصر ناقص في صفحة الإدارة: " + id, true);
+      say("loginMessage", "عنصر ناقص في admin.html: " + id, true);
       return;
     }
   }
@@ -59,7 +57,7 @@
     !window.SUPABASE_URL ||
     !window.SUPABASE_PUBLISHABLE_KEY
   ) {
-    message("loginMessage", "تعذر الاتصال. تحقق من config.js", true);
+    say("loginMessage", "تأكد من تحميل config.js قبل admin.js", true);
     return;
   }
 
@@ -74,37 +72,24 @@
   let selectedOrder = null;
   let busy = false;
 
-  // =====================================
-  // 2. الحقول الإضافية
-  // =====================================
+  // الحقول الإضافية
 
-  function addOldPrice(inputId, priceId) {
-    if ($(inputId)) return;
+  function addField(anchorId, id, label) {
+    if ($(id)) return;
 
-    $(priceId).closest("label").insertAdjacentHTML(
+    const anchor = $(anchorId)?.closest("label");
+    if (!anchor) return;
+
+    anchor.insertAdjacentHTML(
       "afterend",
-      `<label>السعر القديم قبل الخصم (اختياري)
-        <input id="${inputId}" type="number" min="1" step="1">
-        <small id="${inputId}Hint"></small>
+      `<label>${label}
+        <input id="${id}" type="number" min="1" step="1">
       </label>`
     );
-
-    $(inputId).addEventListener("input", update);
-    $(priceId).addEventListener("input", update);
-
-    function update() {
-      const old = Number($(inputId).value);
-      const price = Number($(priceId).value);
-
-      $(inputId + "Hint").textContent =
-        $(inputId).value && old > price && price > 0
-          ? "نسبة الخصم " + Math.round((1 - price / old) * 100) + "%"
-          : "";
-    }
   }
 
-  addOldPrice("pOldPrice", "pPrice");
-  addOldPrice("editOldPrice", "editPrice");
+  addField("pPrice", "pOldPrice", "السعر القديم قبل الخصم (اختياري)");
+  addField("editPrice", "editOldPrice", "السعر القديم قبل الخصم (اختياري)");
 
   if (!$("bannerType")) {
     $("bannerTitle").closest("label").insertAdjacentHTML(
@@ -127,7 +112,7 @@
     ["bannerShowPrice", "إظهار السعر", false],
     ["bannerShowButton", "إظهار زر التسوق", false]
   ]) {
-    if (!$ (id)) {
+    if (!$(id)) {
       $("bannerActive").closest("label").insertAdjacentHTML(
         "beforebegin",
         `<label class="check-label">
@@ -141,15 +126,13 @@
   $("bannerTitle").required = false;
 
   $("bannerType").addEventListener("change", () => {
-    const type = $("bannerType").value;
-    $("bannerShowText").checked = type !== "image";
-    $("bannerShowPrice").checked = ["offer", "product"].includes(type);
-    $("bannerShowButton").checked = ["offer", "product"].includes(type);
+    const t = $("bannerType").value;
+    $("bannerShowText").checked = t !== "image";
+    $("bannerShowPrice").checked = ["offer", "product"].includes(t);
+    $("bannerShowButton").checked = ["offer", "product"].includes(t);
   });
 
-  // =====================================
-  // 3. تسجيل الدخول وصلاحيات المدير
-  // =====================================
+  // الحساب والصلاحيات
 
   async function getUser() {
     const { data, error } = await db.auth.getUser();
@@ -157,8 +140,7 @@
     return data.user || null;
   }
 
-  async function isAdmin() {
-    const user = await getUser();
+  async function isAdmin(user) {
     if (!user) return false;
 
     const { data, error } = await db
@@ -172,106 +154,13 @@
     return data?.role === "admin";
   }
 
-  async function showSession() {
-    try {
-      const ok = await isAdmin();
-
-      $("loginPanel").hidden = ok;
-      $("dashboard").hidden = !ok;
-      $("logoutBtn").hidden = !ok;
-
-      if (!ok) {
-        const user = await getUser();
-
-        if (user) {
-          message(
-            "loginMessage",
-            "الحساب لا يملك صلاحية المدير. تحقق من role في profiles.",
-            true
-          );
-        }
-
-        return;
-      }
-
-      message("loginMessage", "");
-
-      await loadProducts();
-
-      await Promise.all([
-        loadOrders(),
-        loadBanners(),
-        loadStats(),
-        loadCustomerPoints()
-      ]);
-
-    } catch (error) {
-      $("dashboard").hidden = true;
-      $("loginPanel").hidden = false;
-      $("logoutBtn").hidden = true;
-      message("loginMessage", error.message, true);
-    }
-  }
-
-  $("loginBtn").addEventListener("click", async () => {
-    if (busy) return;
-
-    busy = true;
-    $("loginBtn").disabled = true;
-    message("loginMessage", "جارٍ تسجيل الدخول...");
-
-    try {
-      const email = $("adminEmail").value.trim();
-      const password = $("adminPassword").value;
-
-      if (!email || !password) {
-        throw new Error("أدخل البريد الإلكتروني وكلمة المرور.");
-      }
-
-      const { error } = await db.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (error) throw error;
-
-      await showSession();
-
-    } catch (error) {
-      message("loginMessage", error.message, true);
-    } finally {
-      busy = false;
-      $("loginBtn").disabled = false;
-    }
-  });
-
-  $("adminPassword").addEventListener("keydown", e => {
-    if (e.key === "Enter") $("loginBtn").click();
-  });
-
-  $("logoutBtn").addEventListener("click", async () => {
-    const { error } = await db.auth.signOut();
-
-    if (error) {
-      message("loginMessage", error.message, true);
-      return;
-    }
-
-    $("dashboard").hidden = true;
-    $("loginPanel").hidden = false;
-    $("logoutBtn").hidden = true;
-    message("loginMessage", "تم تسجيل الخروج.");
-  });
-
-  // =====================================
-  // 4. رفع الصور
-  // =====================================
+  // رفع الصور
 
   async function uploadImage(file) {
     if (!file) return null;
 
-    if (!file.type.startsWith("image/")) {
-      throw new Error("يرجى اختيار صورة صحيحة.");
+    if (!file.type?.startsWith("image/")) {
+      throw new Error("يرجى اختيار ملف صورة.");
     }
 
     if (file.size > 5 * 1024 * 1024) {
@@ -283,7 +172,7 @@
       .replace(/[^a-z0-9]/g, "") || "jpg";
 
     const path =
-      Date.now() + "-" + crypto.randomUUID() + "." + ext;
+      `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
     const { error } = await db.storage
       .from("product-images")
@@ -300,7 +189,7 @@
   }
 
   function oldPrice(id, priceId) {
-    const raw = $(id).value.trim();
+    const raw = $(id)?.value.trim();
     if (!raw) return null;
 
     const old = Number(raw);
@@ -313,12 +202,10 @@
     return old;
   }
 
-  // =====================================
-  // 5. إدارة المنتجات
-  // =====================================
+  // المنتجات
 
   async function loadProducts() {
-    message("productMessage", "جارٍ تحميل المنتجات...");
+    say("productMessage", "جارٍ تحميل المنتجات...");
 
     const { data, error } = await db
       .from("products")
@@ -331,32 +218,25 @@
 
     $("productCount").textContent = fmt(products.length);
 
-    $("productsTable").innerHTML = products.map(p => {
-      const discount =
-        Number(p.old_price) > Number(p.price) &&
-        Number(p.old_price) > 0;
-
-      return `
-        <tr>
-          <td>${esc(p.name)}</td>
-          <td>
-            ${money(p.price)}
-            ${discount ? `
-              <br><del>${money(p.old_price)}</del>
-              <b style="color:#15803d">
-                خصم ${Math.round((1 - p.price / p.old_price) * 100)}%
-              </b>
-            ` : ""}
-          </td>
-          <td>${p.stock ?? "—"}</td>
-          <td>${p.active ? "ظاهر" : "مخفي"}</td>
-          <td class="action-cell">
-            <button class="small-btn" data-edit="${esc(p.id)}">تعديل</button>
-            <button class="small-btn danger" data-delete="${esc(p.id)}">حذف</button>
-          </td>
-        </tr>
-      `;
-    }).join("") || '<tr><td colspan="5">لا توجد منتجات.</td></tr>';
+    $("productsTable").innerHTML = products.map(p => `
+      <tr>
+        <td>${esc(p.name)}</td>
+        <td>
+          ${money(p.price)}
+          ${Number(p.old_price) > Number(p.price)
+            ? `<br><del>${money(p.old_price)}</del>`
+            : ""}
+        </td>
+        <td>${p.stock ?? "—"}</td>
+        <td>${p.active ? "ظاهر" : "مخفي"}</td>
+        <td>
+          <button type="button" class="small-btn"
+            data-edit="${esc(p.id)}">تعديل</button>
+          <button type="button" class="small-btn danger"
+            data-delete="${esc(p.id)}">حذف</button>
+        </td>
+      </tr>
+    `).join("") || '<tr><td colspan="5">لا توجد منتجات.</td></tr>';
 
     const select = $("bannerProduct");
     const previous = select.value;
@@ -372,6 +252,7 @@
     select.value = previous;
 
     renderBanners();
+    say("productMessage", "");
   }
 
   $("productForm").addEventListener("submit", async e => {
@@ -380,7 +261,7 @@
     const btn = $("saveProductBtn");
     btn.disabled = true;
 
-    message("productMessage", "جارٍ إضافة المنتج...");
+    say("productMessage", "جارٍ إضافة المنتج...");
 
     try {
       const name = $("pName").value.trim();
@@ -409,12 +290,12 @@
       $("pActive").checked = true;
       $("pStock").value = 0;
 
-      message("productMessage", "تمت إضافة المنتج بنجاح.");
+      say("productMessage", "تمت إضافة المنتج بنجاح.");
 
       await loadProducts();
 
     } catch (error) {
-      message("productMessage", error.message, true);
+      say("productMessage", error.message, true);
     } finally {
       btn.disabled = false;
     }
@@ -424,26 +305,31 @@
     const btn = e.target.closest("button");
     if (!btn) return;
 
-    const p = products.find(x =>
-      String(x.id) === String(btn.dataset.edit || btn.dataset.delete)
+    const id = btn.dataset.edit || btn.dataset.delete;
+
+    const p = products.find(
+      x => String(x.id) === String(id)
     );
 
     if (!p) return;
 
     if (btn.dataset.edit) {
       $("editId").value = p.id;
-      $("editName").value = p.name;
-      $("editPrice").value = p.price;
+      $("editName").value = p.name || "";
+      $("editPrice").value = p.price ?? 0;
       $("editOldPrice").value = p.old_price ?? "";
       $("editStock").value = p.stock ?? "";
       $("editImageFile").value = "";
       $("editActive").checked = !!p.active;
-      message("editMessage", "");
+
+      say("editMessage", "");
       $("editDialog").showModal();
       return;
     }
 
-    if (!confirm("هل تريد حذف المنتج؟ إذا كان مرتبطاً بطلب قديم سيتم إخفاؤه بدلاً من حذفه.")) return;
+    if (!confirm("حذف المنتج؟ إذا كان مرتبطاً بطلب سابق سيتم إخفاؤه بدلاً من حذفه.")) {
+      return;
+    }
 
     btn.disabled = true;
 
@@ -462,21 +348,20 @@
 
         if (result.error) throw result.error;
 
-        message("productMessage", "تم إخفاء المنتج للحفاظ على الطلبات القديمة.");
+        say("productMessage", "تم إخفاء المنتج للحفاظ على الطلبات السابقة.");
 
       } else if (error) {
         throw error;
       } else if (!data?.length) {
         throw new Error("لم يتم الحذف. تحقق من صلاحيات قاعدة البيانات.");
       } else {
-        message("productMessage", "تم حذف المنتج.");
+        say("productMessage", "تم حذف المنتج.");
       }
 
       await loadProducts();
-      await loadBanners();
 
     } catch (error) {
-      message("productMessage", error.message, true);
+      say("productMessage", error.message, true);
     } finally {
       btn.disabled = false;
     }
@@ -513,20 +398,19 @@
       if (error) throw error;
 
       $("editDialog").close();
-      message("productMessage", "تم تعديل المنتج بنجاح.");
+
+      say("productMessage", "تم تعديل المنتج بنجاح.");
 
       await loadProducts();
 
     } catch (error) {
-      message("editMessage", error.message, true);
+      say("editMessage", error.message, true);
     } finally {
       if (btn) btn.disabled = false;
     }
   });
 
-  // =====================================
-  // 6. إدارة الإعلانات
-  // =====================================
+  // الإعلانات
 
   async function loadBanners() {
     const { data, error } = await db
@@ -553,12 +437,15 @@
         <td>${fmt(b.duration)} ثانية</td>
         <td>${fmt(b.sort_order)}</td>
         <td>${b.active ? "ظاهر" : "مخفي"}</td>
-        <td class="action-cell">
-          <button class="small-btn" data-be="${esc(b.id)}">تعديل</button>
-          <button class="small-btn" data-bt="${esc(b.id)}">
+        <td>
+          <button type="button" class="small-btn"
+            data-be="${esc(b.id)}">تعديل</button>
+          <button type="button" class="small-btn"
+            data-bt="${esc(b.id)}">
             ${b.active ? "إخفاء" : "إظهار"}
           </button>
-          <button class="small-btn danger" data-bd="${esc(b.id)}">حذف</button>
+          <button type="button" class="small-btn danger"
+            data-bd="${esc(b.id)}">حذف</button>
         </td>
       </tr>
     `).join("") || '<tr><td colspan="6">لا توجد إعلانات.</td></tr>';
@@ -584,7 +471,7 @@
     const btn = $("saveBannerBtn");
     btn.disabled = true;
 
-    message("bannerMessage", "جارٍ حفظ الإعلان...");
+    say("bannerMessage", "جارٍ حفظ الإعلان...");
 
     try {
       const id = $("bannerId").value;
@@ -602,8 +489,11 @@
         active: $("bannerActive").checked
       };
 
-      if (!Number.isInteger(row.duration) ||
-          row.duration < 2 || row.duration > 30) {
+      if (
+        !Number.isInteger(row.duration) ||
+        row.duration < 2 ||
+        row.duration > 30
+      ) {
         throw new Error("مدة الإعلان يجب أن تكون بين 2 و30 ثانية.");
       }
 
@@ -616,9 +506,14 @@
 
       const old = banners.find(b => String(b.id) === String(id));
 
-      if (!row.title && !row.description &&
-          !row.product_id && !row.image_url && !old?.image_url) {
-        throw new Error("أضف عنواناً أو وصفاً أو صورة أو منتجاً.");
+      if (
+        !row.title &&
+        !row.description &&
+        !row.product_id &&
+        !row.image_url &&
+        !old?.image_url
+      ) {
+        throw new Error("أضف عنواناً أو وصفاً أو صورة أو اختر منتجاً.");
       }
 
       const result = id
@@ -628,12 +523,12 @@
       if (result.error) throw result.error;
 
       resetBanner();
-      message("bannerMessage", "تم حفظ الإعلان بنجاح.");
+      say("bannerMessage", "تم حفظ الإعلان بنجاح.");
 
       await loadBanners();
 
     } catch (error) {
-      message("bannerMessage", error.message, true);
+      say("bannerMessage", error.message, true);
     } finally {
       btn.disabled = false;
     }
@@ -645,8 +540,8 @@
 
     const d = btn.dataset;
     const id = d.be || d.bt || d.bd;
-    const b = banners.find(x => String(x.id) === String(id));
 
+    const b = banners.find(x => String(x.id) === String(id));
     if (!b) return;
 
     if (d.be) {
@@ -659,11 +554,12 @@
       $("bannerShowPrice").checked = b.show_price === true;
       $("bannerShowButton").checked = b.show_button === true;
       $("bannerDuration").value = b.duration || 4;
-      $("bannerSort").value = b.sort_order || 0;
+      $("bannerSort").value = b.sort_order ?? 0;
       $("bannerActive").checked = !!b.active;
       $("bannerImageFile").value = "";
       $("saveBannerBtn").textContent = "حفظ التعديلات";
       $("cancelBannerEdit").hidden = false;
+
       $("bannerForm").scrollIntoView({ behavior: "smooth" });
       return;
     }
@@ -675,17 +571,16 @@
     try {
       const result = d.bd
         ? await db.from("store_banners").delete().eq("id", id)
-        : await db.from("store_banners").update({
-            active: !b.active
-          }).eq("id", id);
+        : await db.from("store_banners")
+            .update({ active: !b.active }).eq("id", id);
 
       if (result.error) throw result.error;
 
-      message("bannerMessage", "تم تنفيذ العملية.");
+      say("bannerMessage", "تم تنفيذ العملية.");
       await loadBanners();
 
     } catch (error) {
-      message("bannerMessage", error.message, true);
+      say("bannerMessage", error.message, true);
     } finally {
       btn.disabled = false;
     }
@@ -694,22 +589,19 @@
   $("cancelBannerEdit").addEventListener("click", resetBanner);
 
   $("refreshBanners").addEventListener("click", () => {
-    loadBanners().catch(e => message("bannerMessage", e.message, true));
+    loadBanners().catch(e => say("bannerMessage", e.message, true));
   });
 
-  // =====================================
-  // 7. إدارة الطلبات
-  // =====================================
+  // الطلبات
 
   async function loadOrders() {
-    message("orderMessage", "جارٍ تحميل الطلبات...");
+    say("orderMessage", "جارٍ تحميل الطلبات...");
 
     const { data, error } = await db
       .from("orders")
       .select(`
         id,order_code,customer_name,customer_phone,
-        district,address,note,subtotal,total,status,
-        created_at,
+        district,address,note,subtotal,total,status,created_at,
         order_items(id,product_name,unit_price,quantity)
       `)
       .order("created_at", { ascending: false })
@@ -722,4 +614,131 @@
     $("ordersTable").innerHTML = orders.map(o => `
       <tr>
         <td>${esc(o.order_code || o.id)}</td>
-        <td>${esc(o.customer
+        <td>${esc(o.customer_name)}</td>
+        <td>${esc(o.customer_phone)}</td>
+        <td>${money(o.total)}</td>
+        <td>${esc(o.status || "طلب جديد")}</td>
+        <td>
+          <button type="button" class="small-btn"
+            data-order="${esc(o.id)}">عرض</button>
+        </td>
+      </tr>
+    `).join("") || '<tr><td colspan="6">لا توجد طلبات.</td></tr>';
+
+    if ($("orderCount")) {
+      $("orderCount").textContent = fmt(orders.length);
+    }
+
+    say("orderMessage", "");
+  }
+
+  $("ordersTable").addEventListener("click", e => {
+    const btn = e.target.closest("[data-order]");
+    if (!btn) return;
+
+    selectedOrder = orders.find(
+      o => String(o.id) === String(btn.dataset.order)
+    );
+
+    if (!selectedOrder) return;
+
+    const o = selectedOrder;
+
+    $("orderTitle").textContent = "طلب " + (o.order_code || o.id);
+    $("orderStatus").value = o.status || "طلب جديد";
+
+    $("orderDetails").innerHTML = `
+      <p><b>الزبون:</b> ${esc(o.customer_name)}</p>
+      <p><b>الهاتف:</b> ${esc(o.customer_phone)}</p>
+      <p><b>المنطقة:</b> ${esc(o.district)}</p>
+      <p><b>العنوان:</b> ${esc(o.address)}</p>
+      <p><b>ملاحظة:</b> ${esc(o.note || "لا توجد")}</p>
+      <ul>
+        ${(o.order_items || []).map(i => `
+          <li>${esc(i.product_name)} — ${fmt(i.quantity)} × ${money(i.unit_price)}</li>
+        `).join("")}
+      </ul>
+      <b>الإجمالي: ${money(o.total)}</b>
+    `;
+
+    say("orderDetailMessage", "");
+    $("orderDialog").showModal();
+  });
+
+  $("saveOrderStatus").addEventListener("click", async () => {
+    if (!selectedOrder) return;
+
+    const btn = $("saveOrderStatus");
+    btn.disabled = true;
+
+    say("orderDetailMessage", "جارٍ حفظ الحالة...");
+
+    try {
+      const status = $("orderStatus").value;
+
+      const { error } = await db
+        .from("orders")
+        .update({ status })
+        .eq("id", selectedOrder.id);
+
+      if (error) throw error;
+
+      selectedOrder.status = status;
+
+      say("orderDetailMessage", "تم تحديث حالة الطلب.");
+
+      await loadOrders();
+
+    } catch (error) {
+      say("orderDetailMessage", error.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("closeOrderDialog").addEventListener("click", () => {
+    $("orderDialog").close();
+  });
+
+  // أزرار التحديث
+
+  if ($("refreshProducts")) {
+    $("refreshProducts").addEventListener("click", () => {
+      loadProducts().catch(e => say("productMessage", e.message, true));
+    });
+  }
+
+  if ($("refreshOrders")) {
+    $("refreshOrders").addEventListener("click", () => {
+      loadOrders().catch(e => say("orderMessage", e.message, true));
+    });
+  }
+
+  // تسجيل الدخول
+
+  $("loginBtn").addEventListener("click", async () => {
+    if (busy) return;
+
+    busy = true;
+    $("loginBtn").disabled = true;
+
+    say("loginMessage", "جارٍ تسجيل الدخول...");
+
+    try {
+      const email = $("adminEmail").value.trim();
+      const password = $("adminPassword").value;
+
+      if (!email || !password) {
+        throw new Error("أدخل البريد الإلكتروني وكلمة المرور.");
+      }
+
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      if (!(await isAdmin(data.user))) {
+        say(
+          "loginMessa
