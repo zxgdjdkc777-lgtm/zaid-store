@@ -337,7 +337,34 @@
         .join("") || '<tr><td colspan="6">لا توجد طلبات.</td></tr>';
     if ($("orderCount")) $("orderCount").textContent = fmt(orders.length);
     say("orderMessage", "تم تحميل " + fmt(orders.length) + " طلب.");
-  }
+  }$("ordersTable").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-order]");
+  if (!btn) return;
+
+  const order = orders.find(
+    (o) => String(o.id) === String(btn.dataset.order)
+  );
+
+  if (!order) return;
+
+  selectedOrder = order;
+
+  $("orderTitle").textContent =
+    "الطلب رقم " + (order.order_code || order.id);
+
+  $("orderDetails").innerHTML = `
+    <p>اسم الزبون: ${esc(order.customer_name || "-")}</p>
+    <p>الهاتف: ${esc(order.customer_phone || "-")}</p>
+    <p>المنطقة: ${esc(order.district || "-")}</p>
+    <p>العنوان: ${esc(order.address || "-")}</p>
+    <p>المجموع: ${money(order.total)}</p>
+    <p>ملاحظات: ${esc(order.note || "لا يوجد")}</p>
+  `;
+
+  $("orderStatus").value = order.status || "طلب جديد";
+  $("orderDetailMessage").textContent = "";
+  $("orderDialog").showModal();
+});
   async function loadStats() {
     if (!$("statsPanel")) {
       const section = document.createElement("section");
