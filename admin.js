@@ -555,30 +555,52 @@ addDetail("ملاحظات", order.note || "لا يوجد");
     });
   }
   async function loadPointsDrawEntries(drawId) {
-    const { data, error } = await db
-      .from("zaid_monthly_draw_entries")
-      .select("id,draw_id,customer_id,points_used,tickets,created_at")
-      .eq("draw_id", drawId)
-      .order("tickets", { ascending: false });
-    if (error) throw error;
-    $("pointsDrawEntriesBox").hidden = false;
-      $("pointsDrawEntriesTable").innerHTML =
-    (data || [])
-      .map((x) => `
-        <tr>
-          <td dir="ltr">${esc(x.customer_id)}</td>
-          <td>${fmt(x.tickets)}</td>
-          <td>${fmt(x.points_used)}</td>
-        </tr>
-      `)
-      .join("") ||
+    async function loadPointsDrawEntries(drawId) {
+  const { data, error } = await db
+    .from("zaid_monthly_draw_entries")
+    .select("id,draw_id,customer_id,points_used,tickets,created_at")
+    .eq("draw_id", drawId)
+    .order("tickets", { ascending: false });
+
+  if (error) throw error;
+
+  const ids = [...new Set((data || [])
+    .map(x => x.customer_id)
+    .filter(Boolean))];
+
+  let profiles = [];
+
+  if (ids.length) {
+    const { data: p, error: pe } = await db
+      .from("profiles")
+      .select("id,full_name")
+      .in("id", ids);
+
+    if (pe) throw pe;
+    profiles = p || [];
+  }
+
+  const names = new Map(
+    profiles.map(p => [p.id, p.full_name])
+  );
+
+  $("pointsDrawEntriesBox").hidden = false;
+
+  $("pointsDrawEntriesTable").innerHTML =
+    (data || []).map(x => `
+      <tr>
+        <td>${esc(names.get(x.customer_id) || "غير معروف")}</td>
+        <td>${fmt(x.tickets)}</td>
+        <td>${fmt(x.points_used)}</td>
+      </tr>
+    `).join("") ||
     '<tr><td colspan="3">لا توجد مشاركات في هذا السحب.</td></tr>';
 
   $("pointsDrawEntriesBox").scrollIntoView({
     behavior: "smooth",
     block: "nearest"
   });
-}
+    }
 
 async function loadPointsAdmin() {
   ensurePointsPanel();
