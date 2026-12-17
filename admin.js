@@ -655,10 +655,11 @@ async function loadPointsAdmin() {
     </tr>
   `).join("") || '<tr><td colspan="5">لا توجد سحوبات مسجلة.</td></tr>';
 
-} catch (err) {
+say("pointsMessage", "تم تحميل المحافظ والسحوبات بنجاح.");
+    } catch (err) {
   console.error("Points error:", err);
   say("pointsMessage", "خطأ تحميل النقاط: " + err.message, true);
-  }  say("pointsMessage", "تم تحميل المحافظ والسحوبات بنجاح.");
+  
 }
 
 async function showSession() {
