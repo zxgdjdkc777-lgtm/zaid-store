@@ -350,16 +350,27 @@
   selectedOrder = order;
 
   $("orderTitle").textContent =
-    "الطلب رقم " + (order.order_code || order.id);
+    $("orderDetails").innerHTML = `
+  <p>اسم الزبون: ${esc(order.customer_name || "-")}</p>
+  <p>الهاتف: ${esc(order.customer_phone || "-")}</p>
+  <p>المنطقة: ${esc(order.district || "-")}</p>
+  <p>العنوان: ${esc(order.address || "-")}</p>
 
-  $("orderDetails").innerHTML = `
-    <p>اسم الزبون: ${esc(order.customer_name || "-")}</p>
-    <p>الهاتف: ${esc(order.customer_phone || "-")}</p>
-    <p>المنطقة: ${esc(order.district || "-")}</p>
-    <p>العنوان: ${esc(order.address || "-")}</p>
-    <p>المجموع: ${money(order.total)}</p>
-    <p>ملاحظات: ${esc(order.note || "لا يوجد")}</p>
-  `;
+  <h3>الأصناف المطلوبة</h3>
+  <ul>
+    ${(order.order_items || []).map(item => `
+      <li>
+        <b>${esc(item.product_name || "-")}</b>
+        <br>الكمية: ${fmt(item.quantity)}
+        <br>سعر القطعة: ${money(item.unit_price)}
+        <br>المجموع: ${money(Number(item.quantity || 0) * Number(item.unit_price || 0))}
+      </li>
+    `).join("") || "<li>لا توجد أصناف مسجلة</li>"}
+  </ul>
+
+  <p>المجموع الكلي: ${money(order.total)}</p>
+  <p>ملاحظات: ${esc(order.note || "لا يوجد")}</p>
+`;
 
   $("orderStatus").value = order.status || "طلب جديد";
   $("orderDetailMessage").textContent = "";
