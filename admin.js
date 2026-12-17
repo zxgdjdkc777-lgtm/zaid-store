@@ -741,7 +741,7 @@ db.auth.onAuthStateChange((event, session) => {
 });
 
   $("saveOrderStatus").addEventListener("click", async () => {
-    alert("زر حفظ الحالة يعمل");
+    
     if (!selectedOrder) {
       say("orderDetailMessage", "لم يتم تحديد طلب.", true);
       return;
