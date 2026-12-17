@@ -527,30 +527,50 @@ addDetail("ملاحظات", order.note || "لا يوجد");
     );
     $("pointsWalletTable").innerHTML =
       rows
-        .map((w) => {
-  const customerName =
-    pointsCustomerNames.get(String(w.customer_id)) ||
-    "الاسم غير مسجل";
+        function renderPointsWallets() {
+  if (!$("pointsWalletTable")) return;
 
-  return `<tr>
-    <td>
-      <strong>${esc(customerName)}</strong>
-      <br>
-      <small dir="ltr">${esc(w.customer_id)}</small>
-    </td>
-    <td>${fmt(w.available_points)}</td>
-    <td>${fmt(w.lifetime_points)}</td>
-    <td>${fmt(w.spending_remainder)}</td>
-    <td>
-      <button type="button" class="small-btn"
-        data-points-customer="${esc(w.customer_id)}">
-        عرض السجل
-      </button>
-    </td>
-  </tr>`;
-})
-        .join("") || '<tr><td colspan="5">لا توجد محافظ نقاط.</td></tr>';
-  }
+  const q = ($("pointsSearch")?.value || "")
+    .trim()
+    .toLowerCase();
+
+  const rows = pointsWallets.filter(
+    (w) =>
+      !q ||
+      String(w.customer_id).toLowerCase().includes(q) ||
+      String(
+        pointsCustomerNames.get(String(w.customer_id)) || ""
+      ).toLowerCase().includes(q)
+  );
+
+  $("pointsWalletTable").innerHTML =
+    rows.map((w) => {
+      const customerName =
+        pointsCustomerNames.get(String(w.customer_id)) ||
+        "الاسم غير مسجل";
+
+      return `
+        <tr>
+          <td>
+            <strong>${esc(customerName)}</strong>
+            <br>
+            <small dir="ltr">${esc(w.customer_id)}</small>
+          </td>
+          <td>${fmt(w.available_points)}</td>
+          <td>${fmt(w.lifetime_points)}</td>
+          <td>${fmt(w.spending_remainder)}</td>
+          <td>
+            <button type="button"
+              class="small-btn"
+              data-points-customer="${esc(w.customer_id)}">
+              عرض السجل
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join("") ||
+    '<tr><td colspan="5">لا توجد محافظ نقاط.</td></tr>';
+        }
   async function loadPointsLedger(customerId) {
     const { data, error } = await db
       .from("zaid_points_ledger")
