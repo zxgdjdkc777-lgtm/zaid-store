@@ -349,28 +349,62 @@
 
   selectedOrder = order;
 
-  $("orderTitle").textContent =
-    $("orderDetails").innerHTML = `
-  <p>اسم الزبون: ${esc(order.customer_name || "-")}</p>
-  <p>الهاتف: ${esc(order.customer_phone || "-")}</p>
-  <p>المنطقة: ${esc(order.district || "-")}</p>
-  <p>العنوان: ${esc(order.address || "-")}</p>
 
-  <h3>الأصناف المطلوبة</h3>
-  <ul>
-    ${(order.order_items || []).map(item => `
-      <li>
-        <b>${esc(item.product_name || "-")}</b>
-        <br>الكمية: ${fmt(item.quantity)}
-        <br>سعر القطعة: ${money(item.unit_price)}
-        <br>المجموع: ${money(Number(item.quantity || 0) * Number(item.unit_price || 0))}
-      </li>
-    `).join("") || "<li>لا توجد أصناف مسجلة</li>"}
-  </ul>
+$("orderTitle").textContent =
+  "الطلب رقم " + (order.order_code || order.id);
 
-  <p>المجموع الكلي: ${money(order.total)}</p>
-  <p>ملاحظات: ${esc(order.note || "لا يوجد")}</p>
-`;
+const details = $("orderDetails");
+details.replaceChildren();
+
+function addDetail(label, value) {
+  const p = document.createElement("p");
+  p.textContent = label + ": " + (value ?? "-");
+  details.appendChild(p);
+}
+
+addDetail("اسم الزبون", order.customer_name);
+addDetail("الهاتف", order.customer_phone);
+addDetail("المنطقة", order.district);
+addDetail("العنوان", order.address);
+
+const heading = document.createElement("h3");
+heading.textContent = "الأصناف المطلوبة";
+details.appendChild(heading);
+
+const list = document.createElement("ul");
+const items = order.order_items || [];
+
+if (items.length) {
+  items.forEach(item => {
+    const li = document.createElement("li");
+
+    const name = document.createElement("b");
+    name.textContent = item.product_name || "منتج";
+
+    const quantity = document.createElement("p");
+    quantity.textContent = "الكمية: " + fmt(item.quantity);
+
+    const price = document.createElement("p");
+    price.textContent = "سعر القطعة: " + money(item.unit_price);
+
+    const total = document.createElement("p");
+    total.textContent = "المجموع: " +
+      money(Number(item.quantity || 0) * Number(item.unit_price || 0));
+
+    li.append(name, quantity, price, total);
+    list.appendChild(li);
+  });
+} else {
+  const li = document.createElement("li");
+  li.textContent = "لا توجد أصناف مسجلة لهذا الطلب";
+  list.appendChild(li);
+}
+
+details.appendChild(list);
+
+addDetail("المجموع الكلي", money(order.total));
+addDetail("ملاحظات", order.note || "لا يوجد");
+
 
   $("orderStatus").value = order.status || "طلب جديد";
   $("orderDetailMessage").textContent = "";
