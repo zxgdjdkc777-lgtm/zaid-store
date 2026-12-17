@@ -519,42 +519,37 @@ addDetail("ملاحظات", order.note || "لا يوجد");
       }
     });
   }
-  function renderPointsWallets() {
-    if (!$("pointsWalletTable")) return;
-    const q = ($("pointsSearch")?.value || "").trim().toLowerCase();
-    const rows = pointsWallets.filter(
-      (w) => !q || String(w.customer_id).toLowerCase().includes(q)
-    );
-    $("pointsWalletTable").innerHTML =
-      rows
-        function renderPointsWallets() {
+
+function renderPointsWallets() {
   if (!$("pointsWalletTable")) return;
 
   const q = ($("pointsSearch")?.value || "")
     .trim()
     .toLowerCase();
 
-  const rows = pointsWallets.filter(
-    (w) =>
+  const rows = pointsWallets.filter((w) => {
+    const id = String(w.customer_id || "");
+    const name = pointsCustomerNames.get(id) || "";
+
+    return (
       !q ||
-      String(w.customer_id).toLowerCase().includes(q) ||
-      String(
-        pointsCustomerNames.get(String(w.customer_id)) || ""
-      ).toLowerCase().includes(q)
-  );
+      id.toLowerCase().includes(q) ||
+      name.toLowerCase().includes(q)
+    );
+  });
 
   $("pointsWalletTable").innerHTML =
     rows.map((w) => {
+      const customerId = String(w.customer_id || "");
       const customerName =
-        pointsCustomerNames.get(String(w.customer_id)) ||
-        "الاسم غير مسجل";
+        pointsCustomerNames.get(customerId) || "الاسم غير مسجل";
 
       return `
         <tr>
           <td>
             <strong>${esc(customerName)}</strong>
             <br>
-            <small dir="ltr">${esc(w.customer_id)}</small>
+            <small dir="ltr">${esc(customerId)}</small>
           </td>
           <td>${fmt(w.available_points)}</td>
           <td>${fmt(w.lifetime_points)}</td>
@@ -562,7 +557,7 @@ addDetail("ملاحظات", order.note || "لا يوجد");
           <td>
             <button type="button"
               class="small-btn"
-              data-points-customer="${esc(w.customer_id)}">
+              data-points-customer="${esc(customerId)}">
               عرض السجل
             </button>
           </td>
@@ -570,7 +565,8 @@ addDetail("ملاحظات", order.note || "لا يوجد");
       `;
     }).join("") ||
     '<tr><td colspan="5">لا توجد محافظ نقاط.</td></tr>';
-        }
+}
+
   async function loadPointsLedger(customerId) {
     const { data, error } = await db
       .from("zaid_points_ledger")
