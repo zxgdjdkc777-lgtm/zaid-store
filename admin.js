@@ -680,7 +680,7 @@ say("pointsMessage", "تم تحميل المحافظ والسحوبات بنجا
   say("pointsMessage", "خطأ تحميل النقاط: " + err.message, true);
   
 }
-
+}
 async function showSession() {
   try {
     const user = await getUser();
