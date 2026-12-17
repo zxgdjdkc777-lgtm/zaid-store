@@ -583,6 +583,7 @@ addDetail("ملاحظات", order.note || "لا يوجد");
 async function loadPointsAdmin() {
   ensurePointsPanel();
   say("pointsMessage", "جارٍ تحميل بيانات النقاط...");
+  try {
 
   const [walletResult, drawResult] = await Promise.all([
     db.from("zaid_points_wallets")
@@ -633,7 +634,10 @@ async function loadPointsAdmin() {
     </tr>
   `).join("") || '<tr><td colspan="5">لا توجد سحوبات مسجلة.</td></tr>';
 
-  say("pointsMessage", "تم تحميل المحافظ والسحوبات بنجاح.");
+} catch (err) {
+  console.error("Points error:", err);
+  say("pointsMessage", "خطأ تحميل النقاط: " + err.message, true);
+  }  say("pointsMessage", "تم تحميل المحافظ والسحوبات بنجاح.");
 }
 
 async function showSession() {
