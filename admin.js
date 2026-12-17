@@ -626,6 +626,24 @@ async function loadPointsAdmin() {
 
   pointsWallets = walletResult.data || [];
   pointsDraws = drawResult.data || [];
+    const customerIds = [
+  ...new Set(pointsWallets.map(w => w.customer_id).filter(Boolean))
+];
+
+pointsCustomerNames = new Map();
+
+if (customerIds.length) {
+  const { data: profiles, error: profilesError } = await db
+    .from("profiles")
+    .select("id,full_name")
+    .in("id", customerIds);
+
+  if (profilesError) throw profilesError;
+
+  pointsCustomerNames = new Map(
+    (profiles || []).map(p => [p.id, p.full_name])
+  );
+}
 
   $("pointsCustomers").textContent = fmt(pointsWallets.length);
 
