@@ -337,7 +337,7 @@
         .join("") || '<tr><td colspan="6">لا توجد طلبات.</td></tr>';
     if ($("orderCount")) $("orderCount").textContent = fmt(orders.length);
     say("orderMessage", "تم تحميل " + fmt(orders.length) + " طلب.");
-  }$("ordersTable").addEventListener("click", (e) => {
+  } $("ordersTable").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-order]");
   if (!btn) return;
 
