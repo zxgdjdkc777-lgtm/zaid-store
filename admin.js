@@ -437,7 +437,8 @@ addDetail("ملاحظات", order.note || "لا يوجد");
 
   // إدارة نقاط الزبائن والسحب الشهري
   let pointsWallets = [],
-    pointsDraws = [];
+    pointsDraws = [],
+    pointsCustomerNames = new Map();
   function ensurePointsPanel() {
     if ($("pointsPanel")) return;
     const section = document.createElement("section");
