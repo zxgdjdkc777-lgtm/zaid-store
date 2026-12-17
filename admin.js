@@ -528,7 +528,7 @@ addDetail("ملاحظات", order.note || "لا يوجد");
     $("pointsWalletTable").innerHTML =
       rows
         .map(
-          (w) => `<tr> <td dir="ltr">${esc(pointsCustomerNames.get(w.customer_id) || w.customer_id)}</td><td>${fmt( w.available_points )}</td><td>${fmt(w.lifetime_points)}</td><td>${fmt( w.spending_remainder )}</td> <td><button type="button" class="small-btn" data-points-customer="${esc( w.customer_id )}">عرض السجل</button></td></tr>`
+          ${esc(pointsCustomerNames.get(w.customer_id) || w.customer_id)}
         )
         .join("") || '<tr><td colspan="5">لا توجد محافظ نقاط.</td></tr>';
   }
