@@ -555,7 +555,6 @@ addDetail("ملاحظات", order.note || "لا يوجد");
     });
   }
   async function loadPointsDrawEntries(drawId) {
-    async function loadPointsDrawEntries(drawId) {
   const { data, error } = await db
     .from("zaid_monthly_draw_entries")
     .select("id,draw_id,customer_id,points_used,tickets,created_at")
