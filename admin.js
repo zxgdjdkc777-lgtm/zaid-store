@@ -740,6 +740,51 @@ db.auth.onAuthStateChange((event, session) => {
   }
 });
 
+  $("saveOrderStatus").addEventListener("click", async () => {
+    if (!selectedOrder) {
+      say("orderDetailMessage", "لم يتم تحديد طلب.", true);
+      return;
+    }
+
+    const btn = $("saveOrderStatus");
+    const newStatus = $("orderStatus").value;
+
+    btn.disabled = true;
+    say("orderDetailMessage", "جارٍ حفظ حالة الطلب...");
+
+    try {
+      const { data, error } = await db
+        .from("orders")
+        .update({ status: newStatus })
+        .eq("id", selectedOrder.id)
+        .select("id,status")
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        throw new Error("لم يتم تحديث الطلب. تحقق من صلاحيات التعديل في Supabase.");
+      }
+
+      selectedOrder.status = data.status;
+
+      const existing = orders.find(
+        o => String(o.id) === String(data.id)
+      );
+      if (existing) existing.status = data.status;
+
+      say("orderDetailMessage", "تم حفظ حالة الطلب بنجاح.");
+
+      await loadOrders();
+      await loadStats();
+
+    } catch (e) {
+      say("orderDetailMessage", errorText(e), true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
 showSession();
 
 })();
