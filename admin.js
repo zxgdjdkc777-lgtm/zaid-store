@@ -444,7 +444,7 @@ addDetail("ملاحظات", order.note || "لا يوجد");
     const section = document.createElement("section");
     section.id = "pointsPanel";
     section.className = "admin-panel";
-    section.innerHTML = ` <div class="admin-section-head"> <div><span class="eyebrow">مكافآت الزبائن</span><h2>إدارة نقاط الزبائن</h2></div> <button type="button" class="outline-btn" id="refreshPoints">تحديث</button> </div> <p class="muted">كل 1,000 ل.س من الطلبات المسلّمة = نقطة واحدة، وكل 5 نقاط = فرصة سحب. النقاط المتبقية تنتقل للشهر القادم.</p> <div class="admin-stats"> <article><small>عدد المحافظ</small><b id="pointsCustomers">—</b></article> <article><small>مجموع النقاط المتاحة</small><b id="pointsAvailable">—</b></article> <article><small>مجموع النقاط المكتسبة</small><b id="pointsLifetime">—</b></article> </div> <label class="wide">بحث برقم حساب الزبون<input id="pointsSearch" type="search" placeholder="ابحث بمعرّف حساب الزبون"></label> <div class="table-wrap"><table><thead><tr><th>حساب الزبون</th><th>النقاط المتاحة</th><th>إجمالي المكتسب</th><th>المتبقي</th><th>التفاصيل</th></tr></thead><tbody id="pointsWalletTable"><tr><td colspan="5">جارٍ التحميل...</td></tr></tbody></table></div> <div id="pointsLedgerBox" hidden> <h3>سجل نقاط الزبون</h3><p class="muted" id="pointsLedgerCustomer"></p> <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>رقم الطلب</th><th>قيمة الطلب</th><th>النقاط المكتسبة</th></tr></thead><tbody id="pointsLedgerTable"></tbody></table></div> </div> <hr> <div class="admin-section-head"><div><span class="eyebrow">السحب الشهري</span><h2>إدارة السحوبات</h2></div></div> <p class="muted">جهّز سحب الشهر أولاً، ثم نفّذ السحب لاختيار فائز عشوائي حسب عدد الفرص.</p> <div class="product-form"> <label>شهر السحب<input id="pointsDrawMonth" type="month" required></label> <button type="button" class="gold-btn" id="preparePointsDraw">تجهيز سحب الشهر</button> </div> <p class="form-message" id="pointsMessage"></p> <div class="table-wrap"><table><thead><tr><th>الشهر</th><th>الجائزة</th><th>الحالة</th><th>الفائز</th><th>إجراء</th></tr></thead><tbody id="pointsDrawTable"><tr><td colspan="5">جارٍ التحميل...</td></tr></tbody></table></div> <div id="pointsDrawEntriesBox" hidden><h3>مشاركات السحب</h3><div class="table-wrap"><table><thead><tr><th>حساب الزبون</th><th>عدد الفرص</th><th>النقاط المستخدمة</th></tr></thead><tbody id="pointsDrawEntriesTable"></tbody></table></div></div>`;
+    section.innerHTML = ` <div class="admin-section-head"> <div><span class="eyebrow">مكافآت الزبائن</span><h2>إدارة نقاط الزبائن</h2></div> <button type="button" class="outline-btn" id="refreshPoints">تحديث</button> </div> <p class="muted">كل 5,000 ل.س من قيمة المنتجات في الطلبات المسلّمة = نقطة واحدة، وكل 5 نقاط = فرصة سحب. النقاط والمبالغ المتبقية تنتقل للدورة القادمة.</p> <div class="admin-stats"> <article><small>عدد المحافظ</small><b id="pointsCustomers">—</b></article> <article><small>مجموع النقاط المتاحة</small><b id="pointsAvailable">—</b></article> <article><small>مجموع النقاط المكتسبة</small><b id="pointsLifetime">—</b></article> </div> <label class="wide">بحث برقم حساب الزبون<input id="pointsSearch" type="search" placeholder="ابحث بمعرّف حساب الزبون"></label> <div class="table-wrap"><table><thead><tr><th>حساب الزبون</th><th>النقاط المتاحة</th><th>إجمالي المكتسب</th><th>المتبقي</th><th>التفاصيل</th></tr></thead><tbody id="pointsWalletTable"><tr><td colspan="5">جارٍ التحميل...</td></tr></tbody></table></div> <div id="pointsLedgerBox" hidden> <h3>سجل نقاط الزبون</h3><p class="muted" id="pointsLedgerCustomer"></p> <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>رقم الطلب</th><th>قيمة الطلب</th><th>النقاط المكتسبة</th></tr></thead><tbody id="pointsLedgerTable"></tbody></table></div> </div> <hr> <div class="admin-section-head"><div><span class="eyebrow">السحب الشهري</span><h2>إدارة السحوبات</h2></div></div> <p class="muted">جهّز سحب الشهر أولاً، ثم نفّذ السحب لاختيار فائز واحد عشوائياً حسب عدد الفرص. جائزة السحب الجديد: موبايل بقيمة 20,000 ليرة.</p> <div class="product-form"> <label>شهر السحب<input id="pointsDrawMonth" type="month" required></label> <button type="button" class="gold-btn" id="preparePointsDraw">تجهيز سحب الشهر</button> </div> <p class="form-message" id="pointsMessage"></p> <div class="table-wrap"><table><thead><tr><th>الشهر</th><th>الجائزة</th><th>الحالة</th><th>الفائز</th><th>إجراء</th></tr></thead><tbody id="pointsDrawTable"><tr><td colspan="5">جارٍ التحميل...</td></tr></tbody></table></div> <div id="pointsDrawEntriesBox" hidden><h3>مشاركات السحب</h3><div class="table-wrap"><table><thead><tr><th>حساب الزبون</th><th>عدد الفرص</th><th>النقاط المستخدمة</th></tr></thead><tbody id="pointsDrawEntriesTable"></tbody></table></div></div>`;
     const anchor = $("statsPanel") || document.querySelector(".admin-welcome");
     if (anchor) anchor.after(section);
     else $("dashboard")?.prepend(section);
@@ -481,11 +481,11 @@ addDetail("ملاحظات", order.note || "لا يوجد");
             p_draw_id: btn.dataset.drawId,
           });
           if (error) throw error;
+          await loadPointsAdmin();
           say(
             "pointsMessage",
-            "تم السحب بنجاح. معرّف الفائز: " + String(data || "—")
+            "تم السحب بنجاح. الفائز: " + String(pointsCustomerNames.get(data) || data || "—")
           );
-          await loadPointsAdmin();
         } catch (err) {
           say("pointsMessage", errorText(err), true);
         } finally {
@@ -662,7 +662,7 @@ async function loadPointsAdmin() {
   pointsWallets = walletResult.data || [];
   pointsDraws = drawResult.data || [];
     const customerIds = [
-  ...new Set(pointsWallets.map(w => w.customer_id).filter(Boolean))
+  ...new Set([...pointsWallets.map(w => w.customer_id), ...pointsDraws.map(d => d.winner_customer_id)].filter(Boolean))
 ];
 
 pointsCustomerNames = new Map();
@@ -697,7 +697,7 @@ if (customerIds.length) {
       <td>${d.draw_month ? esc(String(d.draw_month).slice(0,7)) : "—"}</td>
       <td>${esc(d.prize || "—")}</td>
       <td>${d.status === "completed" ? "مكتمل" : d.status === "open" ? "جاهز" : esc(d.status || "—")}</td>
-      <td dir="ltr">${esc(d.winner_customer_id || "—")}</td>
+      <td>${esc(pointsCustomerNames.get(d.winner_customer_id) || d.winner_customer_id || "—")}</td>
       <td>
         <button type="button" class="small-btn"
           data-action="entries" data-draw-id="${esc(d.id)}">المشاركات</button>

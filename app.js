@@ -128,7 +128,7 @@ db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){currentUser=null;or
         style="color:#777;font-size:13px;margin-top:15px"></p>
 
       <div style="background:#fff8e9;padding:13px;border-radius:12px;margin-top:15px">
-        🏆 كل 5 نقاط تمنحك فرصة في السحب الشهري على جائزة الموبايل.
+        كل 5,000 ليرة من قيمة المنتجات في الطلبات المسلّمة = نقطة واحدة.<br>🏆 كل 5 نقاط تمنحك فرصة في السحب الشهري على موبايل بقيمة 20,000 ليرة. فائز واحد بكل سحب.
       </div>
     </div>
   `;
@@ -175,7 +175,7 @@ db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){currentUser=null;or
         fmt(wallet.lifetime_points);
 
       $('zaidPointsRemainder').textContent =
-        'رصيدك المتبقي من المبلغ: ' +
+        'مبلغ مشترياتك المُرحّل للنقطة التالية: ' +
         money(wallet.spending_remainder);
 
       message.textContent = 'هذه نقاط حسابك في متجر زيد ❤️';
